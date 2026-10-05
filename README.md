@@ -1,117 +1,84 @@
-# Docflow AI
+# WorkFlow AI
 
-# DocFlow AI
+## Plataforma Inteligente para Processamento e Análise de Documentos
 
-## Automação Inteligente de Recepção e Processamento de Documentos
+O **WorkFlow AI** é uma aplicação web desenvolvida com **FastAPI** para recepção, processamento e análise inteligente de documentos.
 
-O **DocFlow AI** é uma API desenvolvida para automatizar a recepção, armazenamento, processamento e análise inteligente de documentos.
+O sistema permite que usuários realizem login, enviem documentos e obtenham uma análise estruturada utilizando Inteligência Artificial. Os registros dos usuários, documentos, resultados das análises e logs são armazenados no **Firebase Firestore**.
 
-O sistema recebe diferentes tipos de arquivos, identifica o conteúdo disponível, realiza a extração de informações por meio de OCR ou processadores específicos e prepara os dados para análise por Inteligência Artificial.
-
-O projeto está sendo desenvolvido como uma esteira de processamento de documentos, permitindo que um arquivo passe por diferentes etapas até que seu conteúdo esteja disponível para análise e futura automação.
+A aplicação foi desenvolvida para funcionar em ambiente web e está preparada para implantação no **Render**.
 
 ---
 
 # Funcionalidades
 
-Atualmente, o sistema possui as seguintes funcionalidades:
+Atualmente, o sistema possui:
 
-- Autenticação de usuários;
+- Cadastro e autenticação de usuários;
+- Login e controle de acesso;
 - Upload de documentos;
-- Armazenamento dos arquivos no servidor;
-- Registro dos documentos no banco de dados;
+- Validação dos arquivos enviados;
+- Limite de upload de 10 MB;
+- Registro dos documentos no Firebase Firestore;
 - Listagem de documentos por usuário;
-- Consulta de documentos específicos;
-- Exclusão de documentos e arquivos físicos;
-- Processamento de documentos;
-- Extração de texto utilizando OCR;
-- Processamento de diferentes tipos de arquivos;
-- Armazenamento do resultado do OCR;
-- Consulta do conteúdo extraído;
-- Estrutura inicial para análise por Inteligência Artificial;
-- Armazenamento do resultado da análise de IA.
+- Consulta de documentos;
+- Exclusão de documentos;
+- Processamento de diferentes formatos de arquivos;
+- Análise direta de documentos utilizando Google Gemini;
+- Geração de análise estruturada;
+- Armazenamento dos resultados da análise no Firestore;
+- Consulta dos resultados das análises;
+- Registro de logs das operações;
+- Área administrativa;
+- Dashboard para acompanhamento dos documentos e resultados.
 
 ---
 
-# Fluxo do Sistema
+# Inteligência Artificial
+
+O sistema utiliza a **API do Google Gemini** para realizar a análise dos documentos.
+
+O arquivo é enviado diretamente para o serviço de IA durante a requisição, sem a necessidade de armazenar permanentemente o arquivo original.
+
+A análise produz informações estruturadas como:
+
+- Tipo do documento;
+- Categoria;
+- Resumo;
+- Informações principais;
+- Insights;
+- Recomendações;
+- Palavras-chave;
+- Alertas;
+- Nível de confiança da análise.
+
+O resultado é armazenado no Firebase Firestore para posterior consulta.
+
+### Fluxo da análise
 
 ```text
 Usuário
    │
    ▼
-Upload do Arquivo
+Upload do documento
    │
    ▼
-Banco de Dados
+Validação do arquivo
    │
    ▼
-Armazenamento do Arquivo
+Registro no Firestore
    │
    ▼
-Processamento do Documento
-   │
-   ├── PDF
-   ├── Imagem
-   ├── TXT
-   ├── CSV
-   ├── XLS / XLSX / XLSM
-   ├── YAML / YML
-   └── Outros formatos suportados
+Envio direto ao Gemini
    │
    ▼
-Extração do Conteúdo
+Análise do conteúdo
    │
    ▼
-OCRResult
+Resultado estruturado
    │
    ▼
-Análise por IA
+Armazenamento no Firestore
    │
    ▼
-AIResult
-   │
-   ▼
-Classificação e Informações Estruturadas
-
-
-
-WorkFlow_AI/
-│
-├── app/
-│   │
-│   ├── models/
-│   │   ├── user.py
-│   │   ├── document.py
-│   │   ├── ocr_result.py
-│   │   └── ai_result.py
-│   │
-│   ├── routes/
-│   │   ├── auth.py
-│   │   ├── documents.py
-│   │   ├── ocr.py
-│   │   └── ai.py
-│   │
-│   ├── schemas/
-│   │   ├── document.py
-│   │   └── ai_result.py
-│   │
-│   ├── services/
-│   │   ├── document_service.py
-│   │   ├── document_processor.py
-│   │   └── ai_service.py
-│   │
-│   ├── ocr/
-│   │   └── ocr_service.py
-│   │
-│   ├── utils/
-│   │   └── security.py
-│   │
-│   ├── database.py
-│   └── main.py
-│
-├── uploads/
-│
-├── tests/
-│
-├── requirements.txt
-├── README.md
+Exibição no Dashboard
