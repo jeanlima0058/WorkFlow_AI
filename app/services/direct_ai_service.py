@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -6,7 +7,6 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +180,10 @@ def analisar_arquivo_gemini(
                 modelo,
                 contents,
             )
-            break
+
+            if response is not None:
+                break
+
         except Exception as erro:
             ultimo_erro = erro
 
@@ -192,17 +195,19 @@ def analisar_arquivo_gemini(
                 flush=True,
             )
 
-            # Só tentar o modelo alternativo em falhas temporárias.
-            if _codigo_erro(erro) not in (429, 500, 502, 503, 504):
+            codigo = _codigo_erro(erro)
+
+            if codigo not in (429, 500, 502, 503, 504):
                 raise RuntimeError(f"Falha na análise com Gemini: {erro}") from erro
-        if response is None:
-            raise RuntimeError(
-                "Os modelos Gemini configurados estão temporariamente "
-                "indisponíveis. Aguarde alguns instantes e tente novamente."
-            ) from ultimo_erro
 
-    resposta = (response.text or "").strip()
+    if response is None:
+        detalhes = str(ultimo_erro) if ultimo_erro else "erro desconhecido"
+        raise RuntimeError(
+            f"Nenhum modelo Gemini conseguiu processar o arquivo. "
+            f"Último erro: {detalhes}"
+        ) from ultimo_erro
 
+    resposta = getattr(response, "text", "") or ""
     if not resposta:
         raise RuntimeError("O Gemini não retornou conteúdo para análise.")
 
