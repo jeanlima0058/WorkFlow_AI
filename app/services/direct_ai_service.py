@@ -184,20 +184,22 @@ def analisar_arquivo_gemini(
         except Exception as erro:
             ultimo_erro = erro
 
-            logger.exception(
-                "Erro ao chamar Gemini. Modelo: %s | Código: %s",
-                modelo,
-                _codigo_erro(erro),
+            print(
+                f"[GEMINI] Erro no modelo {modelo} | "
+                f"tipo={type(erro).__name__} | "
+                f"codigo={_codigo_erro(erro)} | "
+                f"erro={erro}",
+                flush=True,
             )
 
             # Só tentar o modelo alternativo em falhas temporárias.
             if _codigo_erro(erro) not in (429, 500, 502, 503, 504):
                 raise RuntimeError(f"Falha na análise com Gemini: {erro}") from erro
-    if response is None:
-        raise RuntimeError(
-            "Os modelos Gemini configurados estão temporariamente "
-            "indisponíveis. Aguarde alguns instantes e tente novamente."
-        ) from ultimo_erro
+        if response is None:
+            raise RuntimeError(
+                "Os modelos Gemini configurados estão temporariamente "
+                "indisponíveis. Aguarde alguns instantes e tente novamente."
+            ) from ultimo_erro
 
     resposta = (response.text or "").strip()
 
