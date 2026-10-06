@@ -1,4 +1,3 @@
-
 import json
 import os
 import time
@@ -7,6 +6,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+import logging
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -89,7 +91,7 @@ def _gerar_com_tentativas(client, modelo, contents):
                 raise
 
             if tentativa < max_tentativas - 1:
-                espera = 2 ** tentativa
+                espera = 2**tentativa
                 time.sleep(espera)
 
     raise ultimo_erro
@@ -111,9 +113,7 @@ def analisar_arquivo_gemini(
 
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError(
-            "A variável GEMINI_API_KEY não está configurada no Render."
-        )
+        raise RuntimeError("A variável GEMINI_API_KEY não está configurada no Render.")
 
     extensao = Path(nome_arquivo or "").suffix.lower()
     mime_type = _mime_por_extensao(extensao)
@@ -184,12 +184,15 @@ def analisar_arquivo_gemini(
         except Exception as erro:
             ultimo_erro = erro
 
+            logger.exception(
+                "Erro ao chamar Gemini. Modelo: %s | Código: %s",
+                modelo,
+                _codigo_erro(erro),
+            )
+
             # Só tentar o modelo alternativo em falhas temporárias.
             if _codigo_erro(erro) not in (429, 500, 502, 503, 504):
-                raise RuntimeError(
-                    f"Falha na análise com Gemini: {erro}"
-                ) from erro
-
+                raise RuntimeError(f"Falha na análise com Gemini: {erro}") from erro
     if response is None:
         raise RuntimeError(
             "Os modelos Gemini configurados estão temporariamente "
@@ -199,9 +202,7 @@ def analisar_arquivo_gemini(
     resposta = (response.text or "").strip()
 
     if not resposta:
-        raise RuntimeError(
-            "O Gemini não retornou conteúdo para análise."
-        )
+        raise RuntimeError("O Gemini não retornou conteúdo para análise.")
 
     try:
         analise = json.loads(resposta)
@@ -222,9 +223,7 @@ def analisar_arquivo_gemini(
     ]
 
     resultado = {
-        campo: str(
-            analise.get(campo) or "Não identificado no documento."
-        )
+        campo: str(analise.get(campo) or "Não identificado no documento.")
         for campo in campos_texto
     }
 
