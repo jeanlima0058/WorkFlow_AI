@@ -1,7 +1,7 @@
 import logging
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -30,6 +30,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# O frontend muda a cada deploy: o navegador sempre confere com o servidor se há
+# versão nova (resposta 304 rápida quando nada mudou), em vez de usar uma cópia velha.
+@app.middleware("http")
+async def sem_cache_do_frontend(request: Request, call_next):
+    response = await call_next(request)
+    caminho = request.url.path
+    if caminho == "/" or caminho.endswith(".html") or caminho.startswith(("/css/", "/js/")) or caminho.startswith("/favicon"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 # Montar arquivos estáticos do frontend
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
@@ -42,7 +52,7 @@ app.include_router(ai_router)
 app.include_router(admin_router)
 
 # Rotas para servir o frontend
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def frontend():
     return FileResponse(FRONTEND_DIR / "index.html")
 
