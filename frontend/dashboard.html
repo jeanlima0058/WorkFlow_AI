@@ -1,539 +1,138 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>
-        Análise de Arquivos · Dashboard
-    </title>
-
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com"
-    >
-
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap"
-        rel="stylesheet"
-    >
-
-    <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-    >
-
-    <link
-        rel="stylesheet"
-        href="css/dashboard.css"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkFlow AI · Análise de documentos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/dashboard.css">
 </head>
-
-
 <body>
+    <div class="app" id="app">
 
-
-
-
-
-    <main class="content">
-
-
-        <!-- ========================================= -->
-        <!-- IDENTIDADE -->
-        <!-- ========================================= -->
-
-        <div class="brand">
-
-            <div class="brand-icon">
-
-                <span class="material-symbols-outlined">
-                    analytics
-                </span>
-
+        <!-- ============ BARRA LATERAL: CONVERSAS ============ -->
+        <aside class="sidebar" id="sidebar" aria-label="Histórico de análises">
+            <div class="sidebar-top">
+                <a class="sidebar-brand" href="/dashboard.html" aria-label="WorkFlow AI, início">
+                    <span class="brand-mark"><span class="material-symbols-outlined">analytics</span></span>
+                    <span class="brand-name">WorkFlow <em>AI</em></span>
+                </a>
+                <button class="icon-btn sidebar-close" id="sidebarClose" aria-label="Fechar menu">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
             </div>
 
-            <h1>
-                Sistema de Análise
-            </h1>
+            <button class="new-chat" id="newChatBtn" type="button">
+                <span class="material-symbols-outlined">add</span>
+                Nova análise
+            </button>
 
-            <p>
+            <label class="search-field">
+                <span class="material-symbols-outlined">search</span>
+                <span class="sr-only">Pesquisar análises</span>
+                <input type="search" id="searchInput" placeholder="Pesquisar análises" autocomplete="off" maxlength="100">
+            </label>
 
-                <span>
-                    Anexe seus arquivos para análise
-                </span>
+            <nav class="conversations" id="conversations" aria-live="polite"></nav>
 
-                <span class="gold-dot">
-                    •
-                </span>
+            <a class="admin-link" id="adminLink" href="/admin.html" hidden>
+                <span class="material-symbols-outlined">space_dashboard</span>
+                <span>Painel administrativo</span>
+                <span class="material-symbols-outlined admin-link-arrow">arrow_forward</span>
+            </a>
 
-                <span>
-                    seguro &amp; rápido
-                </span>
-
-            </p>
-
-        </div>
-
-
-        <!-- ========================================= -->
-        <!-- BARRA DE AÇÕES -->
-        <!-- ========================================= -->
-
-        <div class="action-bar">
-
-
-            <div class="action-icons">
-
-
-                <button
-                    class="action-btn"
-                    id="profileBtn"
-                    aria-label="Perfil"
-                >
-
-                    <span class="material-symbols-outlined">
-                        person
+            <div class="sidebar-user">
+                <button class="user-btn" id="userBtn" type="button" aria-haspopup="true" aria-expanded="false">
+                    <span class="avatar" id="userAvatar">?</span>
+                    <span class="user-text">
+                        <span class="user-name" id="userName">Carregando…</span>
+                        <span class="user-email" id="userEmail"></span>
                     </span>
-
+                    <span class="material-symbols-outlined">unfold_more</span>
                 </button>
-
-
-                <button
-                    class="action-btn"
-                    id="historyBtn"
-                    aria-label="Histórico"
-                >
-
-                    <span class="material-symbols-outlined">
-                        history
-                    </span>
-
-                </button>
-
-
-                <button
-                    class="action-btn"
-                    id="searchBtn"
-                    aria-label="Pesquisar"
-                >
-
-                    <span class="material-symbols-outlined">
-                        search
-                    </span>
-
-                </button>
-
-
-            </div>
-
-
-            <div
-                class="file-tags"
-                id="fileTags"
-            >
-
-                <div
-                    class="empty-state-tag"
-                    id="emptyStateTag"
-                >
-
-                    <span class="material-symbols-outlined">
-                        inbox
-                    </span>
-
-                    <span>
-                        Nenhum arquivo
-                    </span>
-
-                </div>
-
-            </div>
-
-
-        </div>
-
-
-        <!-- ========================================= -->
-        <!-- UPLOAD -->
-        <!-- ========================================= -->
-
-        <div class="upload-bar-container">
-
-            <div
-                class="input-bar-inner"
-                id="inputBar"
-                tabindex="0"
-                role="button"
-                aria-label="Selecionar arquivo para análise"
-            >
-
-                <span
-                    class="material-symbols-outlined input-icon"
-                >
-                    attach_file
-                </span>
-
-
-                <span
-                    class="input-bar-text"
-                    id="inputBarText"
-                >
-                    Anexar arquivo para análise...
-                </span>
-
-
-                <button
-                    class="attach-btn"
-                    id="attachBtn"
-                    aria-label="Anexar arquivo"
-                    type="button"
-                >
-
-                    <span class="material-symbols-outlined">
-                        add
-                    </span>
-
-                </button>
-
-            </div>
-
-        </div>
-
-
-
-        <!-- ========================================= -->
-        <!-- INPUT DE ARQUIVO -->
-        <!-- ========================================= -->
-
-        <input
-            type="file"
-            id="fileInput"
-            multiple
-
-            accept="
-                .pdf,
-                .png,
-                .jpg,
-                .jpeg,
-                .gif,
-                .bmp,
-                .tiff,
-                .tif,
-                .webp,
-                .txt,
-                .csv,
-                .xls,
-                .xlsx,
-                .xlsm,
-                .yaml,
-                .yml
-            "
-
-            style="display: none;"
-        >
-
-
-        <!-- ========================================= -->
-        <!-- RESULTADO DA IA -->
-        <!-- ========================================= -->
-
-        <div
-            class="ai-result-panel"
-            id="aiResultPanel"
-        >
-
-
-            <div class="ai-result-header">
-
-                <h3>
-
-                    <span class="material-symbols-outlined">
-                        auto_awesome
-                    </span>
-
-                    Resultado da Análise
-
-                </h3>
-
-
-                <button
-                    class="close-result-btn"
-                    id="closeResultBtn"
-                    aria-label="Fechar resultado"
-                    type="button"
-                >
-
-                    <span class="material-symbols-outlined">
-                        close
-                    </span>
-
-                </button>
-
-            </div>
-
-
-            <div
-                class="ai-result-content"
-                id="aiResultContent"
-            ></div>
-
-
-        </div>
-
-
-    </main>
-
-
-    <!-- ============================================= -->
-    <!-- MODAL DE PERFIL -->
-    <!-- ============================================= -->
-
-    <div
-        class="modal-overlay"
-        id="profileModalOverlay"
-    >
-
-        <div
-            class="modal"
-            id="profileModal"
-        >
-
-
-            <div class="modal-header">
-
-                <h2>
-
-                    <span class="material-symbols-outlined">
-                        person
-                    </span>
-
-                    Perfil do Usuário
-
-                </h2>
-
-
-                <button
-                    class="modal-close"
-                    id="closeProfileModal"
-                    type="button"
-                >
-
-                    <span class="material-symbols-outlined">
-                        close
-                    </span>
-
-                </button>
-
-            </div>
-
-
-            <div
-                class="modal-body"
-                id="profileModalBody"
-            ></div>
-
-
-            <div class="modal-footer">
-
-                <button
-                    class="logout-modal-btn"
-                    id="logoutModalBtn"
-                    type="button"
-                >
-
-                    <span class="material-symbols-outlined">
-                        logout
-                    </span>
-
-                    Sair
-
-                </button>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-
-    <!-- ============================================= -->
-    <!-- MODAL DE HISTÓRICO -->
-    <!-- ============================================= -->
-
-    <div
-        class="modal-overlay"
-        id="historyModalOverlay"
-    >
-
-        <div
-            class="modal modal-large"
-            id="historyModal"
-        >
-
-
-            <div class="modal-header">
-
-                <h2>
-
-                    <span class="material-symbols-outlined">
-                        history
-                    </span>
-
-                    Histórico de Documentos
-
-                </h2>
-
-
-                <button
-                    class="modal-close"
-                    id="closeHistoryModal"
-                    type="button"
-                >
-
-                    <span class="material-symbols-outlined">
-                        close
-                    </span>
-
-                </button>
-
-            </div>
-
-
-            <div
-                class="modal-body"
-                id="historyModalBody"
-            ></div>
-
-
-        </div>
-
-    </div>
-
-
-    <!-- ============================================= -->
-    <!-- MODAL DE PESQUISA -->
-    <!-- ============================================= -->
-
-    <div
-        class="modal-overlay"
-        id="searchModalOverlay"
-    >
-
-        <div
-            class="modal modal-large"
-            id="searchModal"
-        >
-
-
-            <div class="modal-header">
-
-                <h2>
-
-                    <span class="material-symbols-outlined">
-                        search
-                    </span>
-
-                    Pesquisar Documentos
-
-                </h2>
-
-
-                <button
-                    class="modal-close"
-                    id="closeSearchModal"
-                    type="button"
-                >
-
-                    <span class="material-symbols-outlined">
-                        close
-                    </span>
-
-                </button>
-
-            </div>
-
-
-            <div class="modal-body">
-
-
-                <div class="search-input-wrapper">
-
-                    <span class="material-symbols-outlined">
-                        search
-                    </span>
-
-
-                    <input
-                        type="text"
-                        id="searchInput"
-                        placeholder="Digite palavras-chave ou termos..."
-                    >
-
-
-                    <button
-                        id="searchSubmitBtn"
-                        type="button"
-                    >
-
-                        <span class="material-symbols-outlined">
-                            arrow_forward
-                        </span>
-
+                <div class="user-menu" id="userMenu" role="menu" hidden>
+                    <div class="user-menu-info" id="userMenuInfo"></div>
+                    <a class="user-menu-item user-menu-nav" id="adminMenuLink" href="/admin.html" role="menuitem" hidden>
+                        <span class="material-symbols-outlined">space_dashboard</span>
+                        Painel administrativo
+                    </a>
+                    <button class="user-menu-item" id="logoutBtn" role="menuitem" type="button">
+                        <span class="material-symbols-outlined">logout</span>
+                        Sair
                     </button>
-
                 </div>
+            </div>
+        </aside>
+        <div class="scrim" id="scrim" hidden></div>
 
+        <!-- ============ CONVERSA ============ -->
+        <main class="chat" id="chat">
+            <header class="chat-topbar">
+                <button class="icon-btn" id="menuBtn" aria-label="Abrir histórico">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <span class="chat-title" id="chatTitle">Nova análise</span>
+                <button class="icon-btn" id="topNewChatBtn" aria-label="Nova análise">
+                    <span class="material-symbols-outlined">edit_square</span>
+                </button>
+            </header>
 
-                <div
-                    id="searchResults"
-                    class="search-results"
-                >
-
-                    <div class="empty-state">
-
-                        <span class="material-symbols-outlined">
-                            search_off
-                        </span>
-
-                        <span>
-                            Nenhum resultado ainda.
-                        </span>
-
+            <div class="thread" id="thread">
+                <section class="welcome" id="welcome">
+                    <span class="brand-mark welcome-mark"><span class="material-symbols-outlined">analytics</span></span>
+                    <h1 id="welcomeTitle">O que vamos analisar hoje?</h1>
+                    <p>Anexe um documento e, se quiser, diga no que a análise deve focar.</p>
+                    <div class="suggestions" id="suggestions">
+                        <button type="button" class="suggestion" data-text="Resuma os pontos principais em linguagem simples.">
+                            <span class="material-symbols-outlined">summarize</span>Resumir os pontos principais
+                        </button>
+                        <button type="button" class="suggestion" data-text="Liste todos os valores, prazos e datas de vencimento.">
+                            <span class="material-symbols-outlined">event</span>Listar valores e vencimentos
+                        </button>
+                        <button type="button" class="suggestion" data-text="Aponte riscos, cláusulas sensíveis e pontos de atenção.">
+                            <span class="material-symbols-outlined">gpp_maybe</span>Apontar riscos e cláusulas
+                        </button>
                     </div>
-
-                </div>
-
-
+                    <p class="formats">PDF · PNG · JPG · WEBP · TIFF · XLSX · CSV · TXT · YAML — até 10 MB</p>
+                </section>
+                <div class="messages" id="messages"></div>
             </div>
 
+            <!-- ============ COMPOSITOR ============ -->
+            <form class="composer" id="composer" autocomplete="off">
+                <div class="composer-box" id="composerBox">
+                    <div class="attachments" id="attachments" hidden></div>
+                    <div class="composer-row">
+                        <button type="button" class="attach" id="attachBtn" aria-label="Anexar arquivo">
+                            <span class="material-symbols-outlined">attach_file</span>
+                        </button>
+                        <label for="instructionInput" class="sr-only">Instrução opcional para a análise</label>
+                        <textarea id="instructionInput" rows="1" maxlength="1000"
+                            placeholder="Anexe um arquivo e, se quiser, escreva uma instrução…"></textarea>
+                        <button type="submit" class="send" id="sendBtn" aria-label="Enviar para análise" disabled>
+                            <span class="material-symbols-outlined">arrow_upward</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="composer-hint" id="composerHint">A IA pode cometer erros. Confira as informações importantes no documento original.</p>
+                <input type="file" id="fileInput" multiple hidden
+                    accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp,.tiff,.tif,.webp,.txt,.csv,.xls,.xlsx,.xlsm,.yaml,.yml">
+            </form>
 
-        </div>
-
+            <div class="drop-overlay" id="dropOverlay" hidden>
+                <div class="drop-card">
+                    <span class="material-symbols-outlined">upload_file</span>
+                    Solte para anexar
+                </div>
+            </div>
+        </main>
     </div>
-
-
-    <!-- ============================================= -->
-    <!-- JAVASCRIPT -->
-    <!-- ============================================= -->
 
     <script src="js/dashboard.js"></script>
-
-
 </body>
-
 </html>

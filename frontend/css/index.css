@@ -28,23 +28,7 @@ html, body {
     pointer-events: none;
 }
 
-.bg-track {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg,
-        transparent 0%,
-        rgba(30, 92, 179, 0.08) 10%,
-        rgba(30, 92, 179, 0.15) 50%,
-        rgba(201, 162, 39, 0.12) 90%,
-        transparent 100%);
-    transform: translateY(-50%);
-}
-
-.bg-track.secondary { top: 28%; height: 1px; opacity: 0.5; }
-.bg-track.tertiary { top: 72%; height: 1px; opacity: 0.4; }
+.bg-flow { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .traveler {
     position: absolute;
@@ -59,8 +43,10 @@ html, body {
         0 4px 14px -4px rgba(30, 92, 179, 0.2),
         0 0 0 1px rgba(255, 255, 255, 0.6) inset;
     border: 1px solid rgba(30, 92, 179, 0.1);
-    animation: travelRight linear infinite;
-    will-change: transform;
+    left: 0;
+    top: 0;
+    will-change: transform, opacity;
+    transition: border-color 0.5s ease, box-shadow 0.5s ease, background 0.5s ease;
 }
 
 .traveler .material-symbols-outlined {
@@ -86,78 +72,13 @@ html, body {
 .traveler.large { width: 42px; height: 42px; border-radius: 14px; }
 .traveler.large .material-symbols-outlined { font-size: 22px; }
 
-.dot {
-    position: absolute;
-    border-radius: 50%;
-    animation: travelRight linear infinite;
-    will-change: transform;
+.traveler .material-symbols-outlined { transition: color 0.5s ease; }
+.traveler.pop .material-symbols-outlined { animation: iconPop 0.6s cubic-bezier(0.2, 0, 0, 1); }
+@keyframes iconPop {
+    0% { transform: scale(0.4) rotate(-40deg); opacity: 0; }
+    60% { transform: scale(1.25) rotate(6deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); }
 }
-
-@keyframes travelRight {
-    0% {
-        transform: translateX(-120px) translateY(0) rotate(0deg);
-        opacity: 0;
-    }
-    8% { opacity: 1; }
-    92% { opacity: 1; }
-    100% {
-        transform: translateX(calc(100vw + 120px)) translateY(0) rotate(360deg);
-        opacity: 0;
-    }
-}
-
-@keyframes travelWave {
-    0% {
-        transform: translateX(-120px) translateY(0);
-        opacity: 0;
-    }
-    10% { opacity: 1; }
-    50% { transform: translateX(50vw) translateY(-30px); }
-    90% { opacity: 1; }
-    100% {
-        transform: translateX(calc(100vw + 120px)) translateY(20px);
-        opacity: 0;
-    }
-}
-
-.analysis-node {
-    position: absolute;
-    right: 6%;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(201, 162, 39, 0.15) 0%, transparent 70%);
-    animation: nodePulse 3s ease-in-out infinite;
-}
-
-.analysis-node::before {
-    content: '';
-    position: absolute;
-    inset: 20px;
-    border-radius: 50%;
-    border: 2px solid rgba(30, 92, 179, 0.25);
-    animation: nodeSpin 8s linear infinite;
-    border-top-color: rgba(201, 162, 39, 0.6);
-}
-
-.analysis-node::after {
-    content: '';
-    position: absolute;
-    inset: 30px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, rgba(30, 92, 179, 0.6), rgba(201, 162, 39, 0.6));
-    animation: nodePulse 2s ease-in-out infinite;
-    box-shadow: 0 0 20px rgba(201, 162, 39, 0.4);
-}
-
-@keyframes nodePulse {
-    0%, 100% { opacity: 0.5; transform: translateY(-50%) scale(1); }
-    50% { opacity: 0.9; transform: translateY(-50%) scale(1.08); }
-}
-
-@keyframes nodeSpin { to { transform: rotate(360deg); } }
 
 /* ==============================================
    TELAS (Login e App) - transição de visibilidade
@@ -210,50 +131,40 @@ html, body {
     opacity: 0.6;
 }
 
+.login-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -30%), rgba(201, 162, 39, 0.10), transparent 60%);
+    opacity: var(--glow, 0);
+    transition: opacity 0.4s ease;
+}
+.login-card > * { position: relative; z-index: 1; }
+
 .login-brand { text-align: center; margin-bottom: 28px; }
 
-.login-brand-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 60px;
-    height: 60px;
-    border-radius: 20px;
-    background: linear-gradient(145deg, #ffffff, #e6f0ff);
-    box-shadow: 0 12px 24px -10px rgba(30, 92, 179, 0.3), inset 0 -2px 0 0 rgba(255, 255, 255, 0.9);
-    margin-bottom: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.8);
-}
-
-.login-brand-icon .material-symbols-outlined {
-    font-size: 32px;
-    background: linear-gradient(135deg, #1e5cb3, #4a8eff);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
+.login-mark { width: 56px; height: 56px; border-radius: 18px; margin-bottom: 18px; }
+.login-mark .material-symbols-outlined { font-size: 30px; }
+.login-mark::after { width: 14px; height: 14px; border-width: 3px; }
 
 .login-brand h1 {
-    font-size: 1.7rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    background: linear-gradient(135deg, #0a2a4a 30%, #1e5cb3 70%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    font-size: 1.75rem;
     margin-bottom: 6px;
 }
 
 .login-brand p {
-    font-size: 0.88rem;
-    color: #6b8aa8;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    font-size: 0.9375rem;
+    color: var(--ink-2);
 }
 
-.login-brand p .gold-dot { color: #c9a227; }
+.login-foot {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+}
 
 .form-group { margin-bottom: 16px; position: relative; }
 
@@ -261,7 +172,7 @@ html, body {
     display: block;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #4a6f8f;
+    color: var(--ink-2);
     margin-bottom: 6px;
     padding-left: 18px;
     letter-spacing: 0.03em;
@@ -314,7 +225,7 @@ html, body {
     min-width: 0;
 }
 
-.form-field input::placeholder { color: #a0b6cc; font-weight: 400; }
+.form-field input::placeholder { color: var(--ink-3); font-weight: 400; }
 
 .field-action {
     width: 40px;
@@ -388,8 +299,8 @@ html, body {
 
 /* Mensagem de erro */
 .error-msg {
-    color: #d53f3f;
-    font-size: 0.78rem;
+    color: var(--err);
+    font-size: 0.8125rem;
     text-align: center;
     margin-top: 6px;
     min-height: 18px;
@@ -424,7 +335,13 @@ html, body {
     100% { opacity: 1; transform: translateY(0); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+}
+
 @media (max-width: 560px) {
     .login-card { padding: 32px 24px 28px; border-radius: 30px; }
-    .login-brand h1 { font-size: 1.4rem; }
+    .login-brand h1 { font-size: 1.5rem; }
 }
+/* O fundo fica só no html: html e body são flex, e dois gradientes sobrepostos criavam uma faixa atrás do cartão. */
+html { background: var(--page); background-attachment: fixed; }
+body { background: transparent; flex: 1; }
