@@ -1,77 +1,19 @@
+import io
+
 import pandas as pd
-import os
 
 
-def extrair_planilha(caminho_arquivo: str) -> str:
-    extensao = os.path.splitext(caminho_arquivo)[1].lower()
+def planilha_para_texto(conteudo: bytes, nome_arquivo: str) -> str:
+    """Converte uma planilha Excel (.xls, .xlsx, .xlsm) em texto CSV, uma seção por aba."""
+    try:
+        planilhas = pd.read_excel(io.BytesIO(conteudo), sheet_name=None)
+    except Exception as erro:
+        raise ValueError("Não foi possível ler a planilha. Verifique se o arquivo não está corrompido.") from erro
 
-    textos = []
+    partes = [f"ARQUIVO EXCEL: {nome_arquivo}", f"TOTAL DE ABAS: {len(planilhas)}"]
+    for nome_aba, dataframe in planilhas.items():
+        dataframe = dataframe.dropna(how="all").dropna(axis=1, how="all")
+        partes.append(f"\n--- ABA: {nome_aba} ({len(dataframe)} linhas) ---")
+        partes.append(dataframe.to_csv(index=False))
 
-    if extensao == ".csv":
-        try:
-            dataframe = pd.read_csv(caminho_arquivo)
-        except UnicodeDecodeError:
-            dataframe = pd.read_csv(
-                caminho_arquivo,
-                encoding="latin-1"
-            )
-
-        textos.append(
-            f"ARQUIVO CSV: {os.path.basename(caminho_arquivo)}"
-        )
-
-        textos.append(
-            f"COLUNAS: {', '.join(map(str, dataframe.columns))}"
-        )
-
-        textos.append(
-            f"TOTAL DE LINHAS: {len(dataframe)}"
-        )
-
-        textos.append("DADOS:")
-
-        textos.append(
-            dataframe.to_string(index=False)
-        )
-
-    elif extensao in [".xls", ".xlsx", ".xlsm"]:
-
-        planilhas = pd.read_excel(
-            caminho_arquivo,
-            sheet_name=None
-        )
-
-        textos.append(
-            f"ARQUIVO EXCEL: {os.path.basename(caminho_arquivo)}"
-        )
-
-        textos.append(
-            f"TOTAL DE PLANILHAS: {len(planilhas)}"
-        )
-
-        for nome_planilha, dataframe in planilhas.items():
-
-            textos.append(
-                f"\n--- PLANILHA: {nome_planilha} ---"
-            )
-
-            textos.append(
-                f"COLUNAS: {', '.join(map(str, dataframe.columns))}"
-            )
-
-            textos.append(
-                f"TOTAL DE LINHAS: {len(dataframe)}"
-            )
-
-            textos.append("DADOS:")
-
-            textos.append(
-                dataframe.to_string(index=False)
-            )
-
-    else:
-        raise ValueError(
-            "Formato de planilha não suportado"
-        )
-
-    return "\n".join(textos)
+    return "\n".join(partes)

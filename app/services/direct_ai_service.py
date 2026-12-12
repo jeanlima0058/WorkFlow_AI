@@ -1,3 +1,4 @@
+import io
 import json
 import logging
 import os
@@ -7,6 +8,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from PIL import Image, ImageSequence
+
+from app.services.spreadsheet_extractor import planilha_para_texto
 
 logger = logging.getLogger(__name__)
 
@@ -39,21 +43,73 @@ O campo confianca deve ser um número entre 0 e 1.
 """.strip()
 
 
-def _mime_por_extensao(extensao: str) -> str:
-    mimes = {
-        ".pdf": "application/pdf",
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".webp": "image/webp",
-        ".bmp": "image/bmp",
-        ".gif": "image/gif",
-        ".txt": "text/plain",
-        ".csv": "text/csv",
-        ".yaml": "text/plain",
-        ".yml": "text/plain",
-    }
-    return mimes.get(extensao.lower(), "")
+# Enviados ao Gemini como estão.
+MIMES_DIRETOS = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+}
+# Lidos como texto.
+EXTENSOES_TEXTO = {".txt", ".csv", ".yaml", ".yml"}
+# Convertidos em texto CSV.
+EXTENSOES_PLANILHA = {".xls", ".xlsx", ".xlsm"}
+# Convertidos em PNG (o Gemini não aceita esses formatos de imagem).
+EXTENSOES_IMAGEM_CONVERTIDA = {".bmp", ".gif", ".tif", ".tiff"}
+
+EXTENSOES_SUPORTADAS = (
+    set(MIMES_DIRETOS) | EXTENSOES_TEXTO | EXTENSOES_PLANILHA | EXTENSOES_IMAGEM_CONVERTIDA
+)
+
+LIMITE_CARACTERES = 60000
+LIMITE_PAGINAS_IMAGEM = 10
+
+
+def _decodificar_texto(conteudo: bytes) -> str:
+    try:
+        return conteudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return conteudo.decode("latin-1")
+
+
+def _imagem_para_png(conteudo: bytes) -> list[bytes]:
+    """Converte BMP/GIF/TIFF em PNG. TIFFs com várias páginas viram várias imagens."""
+    try:
+        imagem = Image.open(io.BytesIO(conteudo))
+        paginas = []
+        for indice, quadro in enumerate(ImageSequence.Iterator(imagem)):
+            if indice >= LIMITE_PAGINAS_IMAGEM:
+                break
+            # GIF animado: só o primeiro quadro interessa.
+            if imagem.format == "GIF" and indice > 0:
+                break
+            saida = io.BytesIO()
+            quadro.convert("RGB").save(saida, format="PNG")
+            paginas.append(saida.getvalue())
+        return paginas
+    except Exception as erro:
+        raise ValueError("Não foi possível ler a imagem. Verifique se o arquivo não está corrompido.") from erro
+
+
+def _conteudo_para_gemini(conteudo: bytes, nome_arquivo: str, extensao: str) -> list:
+    """Prepara o arquivo no formato que o Gemini aceita."""
+    if extensao in EXTENSOES_TEXTO or extensao in EXTENSOES_PLANILHA:
+        if extensao in EXTENSOES_PLANILHA:
+            texto = planilha_para_texto(conteudo, nome_arquivo)
+        else:
+            texto = _decodificar_texto(conteudo)
+        if len(texto) > LIMITE_CARACTERES:
+            texto = texto[:LIMITE_CARACTERES] + "\n\n[Conteúdo truncado pelo limite de análise.]"
+        return [f"CONTEÚDO DO DOCUMENTO ({nome_arquivo}):\n\n{texto}"]
+
+    if extensao in EXTENSOES_IMAGEM_CONVERTIDA:
+        return [
+            types.Part.from_bytes(data=png, mime_type="image/png")
+            for png in _imagem_para_png(conteudo)
+        ]
+
+    return [types.Part.from_bytes(data=conteudo, mime_type=MIMES_DIRETOS[extensao])]
 
 
 def _codigo_erro(erro: Exception):
@@ -101,27 +157,16 @@ def analisar_arquivo_gemini(
     conteudo: bytes,
     nome_arquivo: str,
     instrucao: str = "",
-    provedor: str = "gemini",
 ) -> dict:
     """Envia o documento diretamente ao Gemini e devolve a análise estruturada."""
 
-    provedor = (provedor or "gemini").strip().lower()
-    if provedor != "gemini":
-        raise NotImplementedError(
-            f"O provedor '{provedor}' ainda não está integrado. Por enquanto, use Gemini."
-        )
-
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("A variável GEMINI_API_KEY não está configurada no Render.")
+        raise RuntimeError("A variável GEMINI_API_KEY não está configurada.")
 
     extensao = Path(nome_arquivo or "").suffix.lower()
-    mime_type = _mime_por_extensao(extensao)
-
-    if not mime_type:
-        raise ValueError(
-            "Formato ainda não compatível. Use PDF, PNG, JPG, JPEG, WEBP, BMP, GIF, TXT, CSV ou YAML."
-        )
+    if extensao not in EXTENSOES_SUPORTADAS:
+        raise ValueError("Formato de arquivo não suportado para análise.")
 
     instrucao = (instrucao or "").strip()
     prompt = PROMPT_BASE
@@ -131,27 +176,7 @@ def analisar_arquivo_gemini(
     else:
         prompt += "\n\nFaça uma análise geral e completa do documento."
 
-    if mime_type.startswith("text/"):
-        try:
-            texto = conteudo.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            texto = conteudo.decode("latin-1")
-
-        if len(texto) > 60000:
-            texto = texto[:60000] + "\n\n[Conteúdo truncado pelo limite de análise.]"
-
-        contents = [
-            prompt,
-            f"CONTEÚDO DO DOCUMENTO ({nome_arquivo}):\n\n{texto}",
-        ]
-    else:
-        contents = [
-            prompt,
-            types.Part.from_bytes(
-                data=conteudo,
-                mime_type=mime_type,
-            ),
-        ]
+    contents = [prompt, *_conteudo_para_gemini(conteudo, nome_arquivo, extensao)]
 
     client = genai.Client(api_key=api_key)
 

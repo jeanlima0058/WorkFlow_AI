@@ -18,6 +18,7 @@ class AIResultResponse(BaseModel):
     alertas: Optional[str] = None
 
     confianca: Optional[float] = None
+    instrucao: Optional[str] = None
     status: str
     data_processamento: Optional[datetime] = None
 

@@ -23,8 +23,11 @@ Atualmente, o sistema possui:
 - Listagem de documentos por usuário;
 - Consulta de documentos;
 - Exclusão de documentos;
-- Processamento de diferentes formatos de arquivos;
+- Processamento de diferentes formatos de arquivos (PDF, imagens, TXT, CSV, YAML e planilhas Excel);
 - Análise direta de documentos utilizando Google Gemini;
+- Instrução personalizada opcional para orientar a análise;
+- Pesquisa por nome do arquivo, palavras-chave, insights, resumo e tipo do documento;
+- Limite de tentativas de login contra força bruta;
 - Geração de análise estruturada;
 - Armazenamento dos resultados da análise no Firestore;
 - Consulta dos resultados das análises;
@@ -53,6 +56,30 @@ A análise produz informações estruturadas como:
 - Nível de confiança da análise.
 
 O resultado é armazenado no Firebase Firestore para posterior consulta.
+
+### Formatos aceitos
+
+| Formato | Como é enviado ao Gemini |
+| --- | --- |
+| PDF, PNG, JPG, JPEG, WEBP | Arquivo original |
+| BMP, GIF, TIFF | Convertido em PNG (TIFF com várias páginas vira várias imagens, até 10) |
+| XLS, XLSX, XLSM | Convertido em texto CSV, uma seção por aba |
+| TXT, CSV, YAML | Texto (até 60 mil caracteres) |
+
+### Status dos documentos
+
+`RECEBIDO` → `ANALISANDO` → `ANALISADO` ou `ERRO`. Status gravados pelo fluxo antigo de OCR são exibidos como o equivalente atual.
+
+### Variáveis de ambiente
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `SECRET_KEY` | Sim | Chave de assinatura dos tokens JWT |
+| `GEMINI_API_KEY` | Sim | Chave da API do Gemini |
+| `FIREBASE_CREDENTIALS_JSON` ou `FIREBASE_CREDENTIALS_PATH` | Sim | Credenciais do Firebase |
+| `GEMINI_MODEL` | Não | Modelo principal (padrão `gemini-3.6-flash`) |
+| `GEMINI_FALLBACK_MODEL` | Não | Modelo usado se o principal estiver indisponível |
+| `CORS_ORIGINS` | Não | Origens extras permitidas, separadas por vírgula |
 
 ### Fluxo da análise
 
