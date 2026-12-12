@@ -554,3 +554,5 @@ body { overflow: hidden; }
 .user-menu-item[hidden] { display: none; }
 .user-menu-nav { text-decoration: none; }
 .user-menu-nav:hover { background: var(--surface-tint); color: var(--blue-900); }
+.an-model { display: inline-flex; align-items: center; gap: 4px; }
+.an-model .material-symbols-outlined { font-size: 15px; }

@@ -7,6 +7,7 @@ from app.firebase_config import db
 from app.routes.auth import registrar_log
 from app.routes.documents import buscar_documento_do_usuario
 from app.schemas.ai_result import AIResultResponse
+from app.services import analysis_cache
 from app.services.auth_service import get_user_by_id
 from app.services.direct_ai_service import analisar_arquivo_gemini
 from app.services.document_service import TAMANHO_MAXIMO, salvar_documento
@@ -59,12 +60,30 @@ def analisar_upload_direto(
     documento_ref = db.collection("documents").document(documento_id)
     documento_ref.update({"status": StatusDocumento.ANALISANDO.value})
 
+    # Mesmo arquivo com a mesma instrução já analisado? Reaproveita, sem chamar a IA.
+    chave_cache = analysis_cache.chave(conteudo, instrucao, str(usuario_id))
+    em_cache = analysis_cache.buscar(chave_cache)
+
     try:
-        analise = analisar_arquivo_gemini(
-            conteudo=conteudo,
-            nome_arquivo=documento["nome_arquivo"],
-            instrucao=instrucao,
-        )
+        if em_cache:
+            analise = em_cache["analise"]
+            uso = {
+                "nivel": em_cache.get("nivel"),
+                "modelo": em_cache.get("modelo"),
+                "tentativas": [],
+                "escalou": False,
+                "tokens_entrada": 0,
+                "tokens_saida": 0,
+                "custo_estimado_usd": 0.0,
+                "cache": True,
+            }
+        else:
+            analise, uso = analisar_arquivo_gemini(
+                conteudo=conteudo,
+                nome_arquivo=documento["nome_arquivo"],
+                instrucao=instrucao,
+            )
+            analysis_cache.salvar(chave_cache, analise, uso["modelo"], uso["nivel"])
     except ValueError as erro:
         # Mensagens de ValueError são nossas (formato não suportado, arquivo corrompido).
         documento_ref.update({"status": StatusDocumento.ERRO.value})
@@ -85,6 +104,10 @@ def analisar_upload_direto(
         **analise,
         "instrucao": instrucao or None,
         "provedor": "gemini",
+        "modelo": uso["modelo"],
+        "nivel": uso["nivel"],
+        "cache": uso["cache"],
+        "uso": uso,
         "status": "CONCLUIDO",
         "data_processamento": datetime.now(timezone.utc),
     }
@@ -95,7 +118,10 @@ def analisar_upload_direto(
         usuario_id=usuario_id,
         usuario_email=_email_usuario(usuario_id),
         acao="AI_ANALYSIS",
-        descricao=f"Análise concluída para {documento['nome_arquivo']}.",
+        descricao=(
+            f"Análise concluída para {documento['nome_arquivo']}"
+            + (" (reaproveitada do cache)." if uso["cache"] else f" com {uso['modelo']} (nível {uso['nivel']}).")
+        ),
         documento_id=documento_id,
     )
     return resultado

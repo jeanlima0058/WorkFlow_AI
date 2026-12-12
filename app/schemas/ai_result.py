@@ -19,6 +19,9 @@ class AIResultResponse(BaseModel):
 
     confianca: Optional[float] = None
     instrucao: Optional[str] = None
+    modelo: Optional[str] = None
+    nivel: Optional[str] = None
+    cache: Optional[bool] = None
     status: str
     data_processamento: Optional[datetime] = None
 

@@ -179,7 +179,7 @@
     let stats = null;
     let logsCache = null;
     let usersCache = null;
-    const tableMode = { week: false, status: false, types: false };
+    const tableMode = { week: false, status: false, types: false, ai: false };
 
     // Topo do eixo: número redondo e par, para a linha do meio também ser inteira.
     function niceMax(v) {
@@ -341,6 +341,91 @@
                 </div>`;
             }).join('')
         }</div>`;
+    }
+
+    const NIVEIS = {
+        simples: { label: 'Simples', icon: 'bolt' },
+        padrao: { label: 'Padrão', icon: 'tune' },
+        avancado: { label: 'Avançado', icon: 'psychology' },
+    };
+
+    function compactNum(n) {
+        return Number(n || 0).toLocaleString('pt-BR', { notation: n >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 });
+    }
+
+    function barList(linhas, iconFn, unidade) {
+        const total = linhas.reduce((a, [, n]) => a + n, 0);
+        const max = Math.max(0, ...linhas.map(([, n]) => n));
+        return `<div class="hbars" role="list">${linhas.map(([nome, n], i) => {
+            const pct = total ? (n / total) * 100 : 0;
+            const tip = `<b>${escapeHTML(nome)}</b><br><span>${fmtNum(n)} ${n === 1 ? unidade[0] : unidade[1]} · ${fmtPct(pct)}</span>`;
+            return `
+                <div class="hbar hbar-wide" role="listitem" tabindex="0" data-tip="${escapeHTML(tip)}" aria-label="${escapeHTML(nome)}: ${n}">
+                    <span class="hbar-name"><span class="material-symbols-outlined" aria-hidden="true">${iconFn(nome)}</span><span class="hbar-label">${escapeHTML(nome)}</span></span>
+                    <span class="hbar-track">
+                        <span class="hbar-fill" style="width:${max ? (n / max) * 100 : 0}%; animation-delay:${i * 60}ms"></span>
+                        <span class="hbar-value" style="left:calc(${max ? (n / max) * 100 : 0}% + 8px)">${fmtNum(n)}</span>
+                    </span>
+                </div>`;
+        }).join('')}</div>`;
+    }
+
+    function renderAiUsage() {
+        const u = stats.ai_usage;
+        const card = $('aiUsageCard');
+        if (!u) { card.hidden = true; return; }
+        card.hidden = false;
+
+        const tokens = u.tokens_entrada + u.tokens_saida;
+        const chamadas = u.analises - u.do_cache;
+        const pctCache = u.analises ? (u.do_cache / u.analises) * 100 : 0;
+        $('aiUsageSub').textContent = u.analises
+            ? `${fmtNum(u.analises)} ${u.analises === 1 ? 'análise' : 'análises'} · ${fmtNum(chamadas)} ${chamadas === 1 ? 'chamou' : 'chamaram'} a IA`
+            : 'Nenhuma análise nos últimos 7 dias';
+
+        const custo = u.custo_estimado_usd.toLocaleString('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: u.custo_estimado_usd < 1 ? 4 : 2 });
+        $('aiUsageFigures').innerHTML = `
+            <div class="ai-fig">
+                <span class="ai-fig-label">Tokens processados</span>
+                <span class="ai-fig-value">${compactNum(tokens)}</span>
+                <span class="ai-fig-note">${compactNum(u.tokens_entrada)} de entrada · ${compactNum(u.tokens_saida)} de saída</span>
+            </div>
+            <div class="ai-fig">
+                <span class="ai-fig-label">Custo estimado</span>
+                <span class="ai-fig-value">${u.custo_completo || u.custo_estimado_usd ? custo : '—'}</span>
+                <span class="ai-fig-note">${u.custo_completo ? 'Pelos preços em GEMINI_PRECOS' : 'Configure GEMINI_PRECOS para estimar tudo'}</span>
+            </div>
+            <div class="ai-fig">
+                <span class="ai-fig-label">Reaproveitadas do cache</span>
+                <span class="ai-fig-value">${u.analises ? fmtPct(Math.round(pctCache)) : '—'}</span>
+                <span class="ai-fig-note">${fmtNum(u.do_cache)} sem custo de IA</span>
+            </div>
+            <div class="ai-fig">
+                <span class="ai-fig-label">Subiram de modelo</span>
+                <span class="ai-fig-value">${fmtNum(u.escaladas)}</span>
+                <span class="ai-fig-note">Resposta fraca refeita no nível acima</span>
+            </div>`;
+
+        const porModelo = Object.entries(u.por_modelo).sort((a, b) => b[1] - a[1]);
+        const ordemNivel = ['simples', 'padrao', 'avancado'];
+        const porNivel = Object.entries(u.por_nivel)
+            .sort((a, b) => (ordemNivel.indexOf(a[0]) + 1 || 9) - (ordemNivel.indexOf(b[0]) + 1 || 9))
+            .map(([k, n]) => [NIVEIS[k] ? NIVEIS[k].label : k, n]);
+
+        if (!u.analises) { $('aiUsageCharts').innerHTML = ''; return; }
+
+        if (tableMode.ai) {
+            const tabela = (titulo, linhas) => `<table class="data-table"><thead><tr><th>${titulo}</th><th class="n">Análises</th></tr></thead><tbody>${
+                linhas.map(([nome, n]) => `<tr><td>${escapeHTML(nome)}</td><td class="n">${fmtNum(n)}</td></tr>`).join('')}</tbody></table>`;
+            $('aiUsageCharts').innerHTML = `<div>${tabela('Modelo', porModelo)}</div><div>${tabela('Complexidade', porNivel)}</div>`;
+            return;
+        }
+
+        const iconeNivel = (label) => (Object.values(NIVEIS).find(n => n.label === label) || { icon: 'help' }).icon;
+        const iconeModelo = (nome) => nome.includes('cache') ? 'cached' : 'smart_toy';
+        $('aiUsageCharts').innerHTML = `
+            <div><h3 class="ai-split-title">Por modelo</h3>${barList(porModelo, iconeModelo, ['análise', 'análises'])}</div>
+            <div><h3 class="ai-split-title">Por complexidade do documento</h3>${barList(porNivel, iconeNivel, ['análise', 'análises'])}</div>`;
     }
 
     // =============================================
@@ -582,6 +667,7 @@
         renderWeek();
         renderStatus();
         renderTypes();
+        renderAiUsage();
     }
 
     async function loadOverview(force = false) {
@@ -606,7 +692,7 @@
             btn.setAttribute('aria-pressed', String(tableMode[k]));
             btn.innerHTML = `<span class="material-symbols-outlined">${tableMode[k] ? 'bar_chart' : 'table'}</span>${tableMode[k] ? 'Gráfico' : 'Tabela'}`;
             if (!stats) return;
-            ({ week: renderWeek, status: renderStatus, types: renderTypes })[k]();
+            ({ week: renderWeek, status: renderStatus, types: renderTypes, ai: renderAiUsage })[k]();
         });
     });
 

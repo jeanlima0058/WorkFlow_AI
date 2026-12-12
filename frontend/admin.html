@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
-    <link rel="icon" href="/favicon.svg?v=20261212b" type="image/svg+xml">
-    <link rel="stylesheet" href="css/base.css?v=20261212b">
-    <link rel="stylesheet" href="css/admin.css?v=20261212b">
+    <link rel="icon" href="/favicon.svg?v=20261212c" type="image/svg+xml">
+    <link rel="stylesheet" href="css/base.css?v=20261212c">
+    <link rel="stylesheet" href="css/admin.css?v=20261212c">
 </head>
 <body>
     <div class="shell" id="shell">
@@ -96,6 +96,20 @@
                         </header>
                         <div class="hero" id="weekHero"></div>
                         <div class="chart-slot" id="weekChart"></div>
+                    </article>
+
+                    <article class="card card-wide" id="aiUsageCard">
+                        <header class="card-head">
+                            <div>
+                                <h2>Uso da IA nos últimos 7 dias</h2>
+                                <p class="card-sub" id="aiUsageSub"></p>
+                            </div>
+                            <button class="table-toggle" type="button" data-toggle="ai" aria-pressed="false">
+                                <span class="material-symbols-outlined">table</span>Tabela
+                            </button>
+                        </header>
+                        <div class="ai-figures" id="aiUsageFigures"></div>
+                        <div class="ai-split" id="aiUsageCharts"></div>
                     </article>
 
                     <article class="card">
@@ -236,6 +250,6 @@
         </div>
     </div>
 
-    <script src="js/admin.js?v=20261212b"></script>
+    <script src="js/admin.js?v=20261212c"></script>
 </body>
 </html>

@@ -66,31 +66,67 @@ def get_admin_stats(admin_id: str = Depends(is_admin)):
         "total_analyses": total_analyses,
         "doc_types": doc_types,
         "status_counts": status_counts,
-        "analyses_per_day": _analises_por_dia(dias=7),
+        **_resumo_ultimos_dias(dias=7),
     }
 
 
-def _analises_por_dia(dias: int) -> list[dict]:
-    """Quantidade de análises por dia (horário de Brasília) nos últimos `dias` dias."""
+def _resumo_ultimos_dias(dias: int) -> dict:
+    """Análises por dia (horário de Brasília) e uso da IA nos últimos `dias` dias."""
     hoje = datetime.now(FUSO).date()
     inicio = hoje - timedelta(days=dias - 1)
     inicio_utc = datetime.combine(inicio, time.min, tzinfo=FUSO).astimezone(timezone.utc)
 
     contagem = {inicio + timedelta(days=i): 0 for i in range(dias)}
+    uso = {
+        "analises": 0,
+        "do_cache": 0,
+        "escaladas": 0,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "custo_estimado_usd": 0.0,
+        "custo_completo": True,  # False se alguma análise não tem preço configurado
+        "por_modelo": {},
+        "por_nivel": {},
+    }
+
     consulta = (
         db.collection("ai_results")
         .where(filter=FieldFilter("data_processamento", ">=", inicio_utc))
-        .select(["data_processamento"])
+        .select(["data_processamento", "modelo", "nivel", "uso"])
         .stream()
     )
     for snapshot in consulta:
-        data = snapshot.to_dict().get("data_processamento")
+        dados = snapshot.to_dict()
+        data = dados.get("data_processamento")
         if data:
             dia = data.astimezone(FUSO).date()
             if dia in contagem:
                 contagem[dia] += 1
 
-    return [{"data": dia.isoformat(), "total": total} for dia, total in contagem.items()]
+        uso["analises"] += 1
+        info = dados.get("uso") or {}
+        modelo = dados.get("modelo") or info.get("modelo") or "sem registro (antigas)"
+        nivel = dados.get("nivel") or info.get("nivel") or "sem registro (antigas)"
+        if info.get("cache"):
+            uso["do_cache"] += 1
+            modelo = "reaproveitada do cache"
+        uso["por_modelo"][modelo] = uso["por_modelo"].get(modelo, 0) + 1
+        uso["por_nivel"][nivel] = uso["por_nivel"].get(nivel, 0) + 1
+        if info.get("escalou"):
+            uso["escaladas"] += 1
+        uso["tokens_entrada"] += int(info.get("tokens_entrada") or 0)
+        uso["tokens_saida"] += int(info.get("tokens_saida") or 0)
+        custo = info.get("custo_estimado_usd")
+        if custo is None:
+            uso["custo_completo"] = False
+        else:
+            uso["custo_estimado_usd"] += float(custo)
+
+    uso["custo_estimado_usd"] = round(uso["custo_estimado_usd"], 4)
+    return {
+        "analyses_per_day": [{"data": dia.isoformat(), "total": total} for dia, total in contagem.items()],
+        "ai_usage": uso,
+    }
 
 @router.get("/users", response_model=list[UserResponse])
 def list_users(admin_id: str = Depends(is_admin)):

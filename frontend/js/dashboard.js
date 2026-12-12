@@ -509,6 +509,8 @@
                 ${data.instrucao ? `<div class="an-instruction"><span class="material-symbols-outlined">tune</span><span>Instrução: ${escapeHTML(data.instrucao)}</span></div>` : ''}
                 <footer class="an-foot">
                     <span>${escapeHTML(formatDateTime(data.data_processamento))}</span>
+                    ${data.cache ? `<span class="an-model" title="Este arquivo já tinha sido analisado com a mesma instrução"><span class="material-symbols-outlined">cached</span>Resposta reaproveitada</span>`
+                        : data.modelo ? `<span class="an-model" title="Modelo escolhido pela complexidade do documento"><span class="material-symbols-outlined">smart_toy</span>${escapeHTML(data.modelo)}</span>` : ''}
                     <span class="spacer"></span>
                     <button type="button" class="an-action" data-copy><span class="material-symbols-outlined">content_copy</span>Copiar</button>
                     <button type="button" class="an-action" data-download><span class="material-symbols-outlined">download</span>Baixar JSON</button>

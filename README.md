@@ -80,6 +80,20 @@ O resultado é armazenado no Firebase Firestore para posterior consulta.
 | `GEMINI_MODEL` | Não | Modelo principal (padrão `gemini-3.6-flash`) |
 | `GEMINI_FALLBACK_MODEL` | Não | Modelo usado se o principal estiver indisponível |
 | `CORS_ORIGINS` | Não | Origens extras permitidas, separadas por vírgula |
+| `GEMINI_MODEL_SIMPLES` | Não | Modelo para documentos simples (ex.: um Flash-Lite). Sem ela, usa `GEMINI_MODEL` |
+| `GEMINI_MODEL_PADRAO` | Não | Modelo para documentos de complexidade média. Sem ela, usa `GEMINI_MODEL` |
+| `GEMINI_MODEL_AVANCADO` | Não | Modelo para documentos pesados (ex.: um Pro). Sem ela, usa `GEMINI_MODEL` |
+| `GEMINI_CONFIANCA_MINIMA` | Não | Abaixo desta confiança (padrão `0.6`) a análise é refeita no nível acima |
+| `GEMINI_PRECOS` | Não | Preços por 1 milhão de tokens, para estimar o custo. Ex.: `{"gemini-3.6-flash": {"entrada": 0.75, "saida": 4.5}}` |
+| `CACHE_ANALISES` | Não | `1` (padrão) reaproveita análises de arquivos idênticos; `0` desliga |
+| `CACHE_ESCOPO` | Não | `usuario` (padrão): cada um reaproveita só as próprias análises; `global`: entre usuários |
+| `CACHE_DIAS` | Não | Validade do cache em dias (padrão `30`) |
+
+### Escolha automática do modelo
+
+Antes de chamar a IA, o app estima a complexidade do documento só olhando o arquivo: tipo, tamanho, número de páginas, se o PDF é escaneado e se a instrução pede uma análise pesada (comparar, apontar riscos, calcular...). Com isso ele escolhe o nível **simples**, **padrão** ou **avançado** e usa o modelo configurado para esse nível.
+
+Se a resposta vier inválida ou com confiança abaixo de `GEMINI_CONFIANCA_MINIMA`, a análise é refeita no nível acima. Cada análise registra o modelo, o nível e os tokens gastos, e o painel admin mostra o resumo dos últimos 7 dias.
 
 ### Fluxo da análise
 
