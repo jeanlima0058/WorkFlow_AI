@@ -1,13 +1,21 @@
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
 
-class UserCreate(BaseModel):
-    nome: str
+class UserRegister(BaseModel):
+    """Cadastro público: não permite escolher o tipo de usuário."""
+
+    nome: str = Field(min_length=1, max_length=120)
     email: EmailStr
-    senha: str
-    tipo_usuario: str = "usuario"
+    senha: str = Field(min_length=8, max_length=128)
+
+
+class UserCreate(UserRegister):
+    """Cadastro feito por um administrador, que pode definir o tipo."""
+
+    tipo_usuario: Literal["usuario", "admin"] = "usuario"
 
 
 class UserResponse(BaseModel):

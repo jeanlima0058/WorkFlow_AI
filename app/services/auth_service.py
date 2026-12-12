@@ -22,11 +22,17 @@ def create_user(user_data: UserCreate) -> dict:
     user_ref.set(user_data_firestore)
     return user_data_firestore
 
+# Hash usado quando o e-mail não existe, para que a resposta leve o mesmo
+# tempo de uma senha errada e não revele quais e-mails estão cadastrados.
+_HASH_FICTICIO = hash_password("senha-ficticia-para-tempo-constante")
+
+
 def authenticate_user(email: str, senha: str):
     email = email.lower().strip()
     users = db.collection("users").where("email", "==", email).limit(1).stream()
     user_document = next(users, None)
     if user_document is None:
+        verify_password(senha, _HASH_FICTICIO)
         return None
     user = user_document.to_dict()
     if not verify_password(senha, user["senha"]):

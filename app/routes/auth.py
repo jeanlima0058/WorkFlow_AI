@@ -1,12 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException
-from app.schemas.user import UserCreate, UserResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
+from app.schemas.user import UserCreate, UserRegister, UserResponse
 from app.schemas.auth import LoginRequest, TokenResponse
-from app.services.auth_service import create_user, login_user, get_user_by_id
-from app.utils.security import get_current_user
+from app.services.auth_service import create_user, authenticate_user, get_user_by_id
+from app.utils.rate_limit import limpar_falhas, registrar_falha, segundos_bloqueado
+from app.utils.security import create_access_token, get_current_user
 from app.firebase_config import db
 from datetime import datetime, timezone
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
+
+# Falhas de login permitidas em 15 minutos.
+MAX_FALHAS_POR_CONTA_E_IP = 5
+MAX_FALHAS_POR_IP = 20
+# Independe do IP (o X-Forwarded-For pode ser forjado). É mais alto para que
+# um terceiro não consiga bloquear facilmente a conta de outra pessoa.
+MAX_FALHAS_POR_CONTA = 10
+
 
 def registrar_log(usuario_id: str, usuario_email: str, acao: str, descricao: str, documento_id: str = None):
     """Registra um log no Firestore."""
@@ -21,10 +30,20 @@ def registrar_log(usuario_id: str, usuario_email: str, acao: str, descricao: str
         "data": datetime.now(timezone.utc)
     })
 
+
+def _ip_cliente(request: Request) -> str:
+    # O Render fica atrás de um proxy: o IP real é o primeiro do X-Forwarded-For.
+    encaminhado = request.headers.get("x-forwarded-for", "")
+    if encaminhado:
+        return encaminhado.split(",")[0].strip()
+    return request.client.host if request.client else "desconhecido"
+
+
 @router.post("/register", response_model=UserResponse)
-def register(user_data: UserCreate):
+def register(user_data: UserRegister):
     try:
-        new_user = create_user(user_data)
+        # O cadastro público sempre cria um usuário comum.
+        new_user = create_user(UserCreate(**user_data.model_dump(), tipo_usuario="usuario"))
         registrar_log(
             usuario_id=new_user["id"],
             usuario_email=new_user["email"],
@@ -35,24 +54,43 @@ def register(user_data: UserCreate):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
+
 @router.post("/login", response_model=TokenResponse)
-def login(login_data: LoginRequest):
-    try:
-        token = login_user(login_data.email, login_data.senha)
-        # Busca o usuário para pegar o ID e registrar o log
-        users = db.collection("users").where("email", "==", login_data.email.lower().strip()).limit(1).stream()
-        user_doc = next(users, None)
-        if user_doc:
-            user_data = user_doc.to_dict()
-            registrar_log(
-                usuario_id=user_data["id"],
-                usuario_email=user_data["email"],
-                acao="LOGIN",
-                descricao="Login realizado com sucesso"
-            )
-        return {"access_token": token, "token_type": "bearer"}
-    except ValueError as error:
-        raise HTTPException(status_code=401, detail=str(error))
+def login(login_data: LoginRequest, request: Request):
+    email = login_data.email.lower().strip()
+    ip = _ip_cliente(request)
+    chave_conta = f"conta:{ip}:{email}"
+    chave_ip = f"ip:{ip}"
+    chave_email = f"email:{email}"
+
+    espera = segundos_bloqueado({
+        chave_conta: MAX_FALHAS_POR_CONTA_E_IP,
+        chave_ip: MAX_FALHAS_POR_IP,
+        chave_email: MAX_FALHAS_POR_CONTA,
+    })
+    if espera:
+        minutos = max(1, round(espera / 60))
+        raise HTTPException(
+            status_code=429,
+            detail=f"Muitas tentativas de login. Tente novamente em {minutos} minuto(s).",
+            headers={"Retry-After": str(espera)},
+        )
+
+    user = authenticate_user(email, login_data.senha)
+    if not user:
+        registrar_falha(chave_conta, chave_ip, chave_email)
+        raise HTTPException(status_code=401, detail="E-mail ou senha inválidos")
+
+    limpar_falhas(chave_conta, chave_email)
+    token = create_access_token({"sub": str(user["id"]), "email": user["email"]})
+    registrar_log(
+        usuario_id=user["id"],
+        usuario_email=user["email"],
+        acao="LOGIN",
+        descricao="Login realizado com sucesso"
+    )
+    return {"access_token": token, "token_type": "bearer"}
+
 
 @router.get("/me", response_model=UserResponse)
 def get_me(user_id: str = Depends(get_current_user)):
