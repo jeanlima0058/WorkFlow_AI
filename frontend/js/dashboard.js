@@ -513,7 +513,7 @@
                         : data.modelo ? `<span class="an-model" title="Modelo escolhido pela complexidade do documento"><span class="material-symbols-outlined">smart_toy</span>${escapeHTML(data.modelo)}</span>` : ''}
                     <span class="spacer"></span>
                     <button type="button" class="an-action" data-copy><span class="material-symbols-outlined">content_copy</span>Copiar</button>
-                    <button type="button" class="an-action" data-download><span class="material-symbols-outlined">download</span>Baixar JSON</button>
+                    <button type="button" class="an-action" data-download><span class="material-symbols-outlined">picture_as_pdf</span>Baixar PDF</button>
                 </footer>
             </article>`;
 
@@ -527,13 +527,20 @@
             }
             setTimeout(() => { btn.innerHTML = '<span class="material-symbols-outlined">content_copy</span>Copiar'; }, 1800);
         });
-        target.querySelector('[data-download]').addEventListener('click', () => {
-            const blob = new Blob([JSON.stringify({ arquivo: fileName, ...data }, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `analise-${(fileName || 'documento').replace(/\.[^.]+$/, '')}.json`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        target.querySelector('[data-download]').addEventListener('click', async e => {
+            const btn = e.currentTarget;
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Gerando PDF…';
+            let autor = '';
+            try { autor = (JSON.parse(sessionStorage.getItem('user_data') || '{}').nome) || ''; } catch (err) { /* ignora */ }
+            try {
+                await window.WorkflowReport.download(data, fileName, autor);
+                btn.innerHTML = '<span class="material-symbols-outlined">check</span>PDF baixado';
+            } catch (err) {
+                btn.innerHTML = '<span class="material-symbols-outlined">error</span>Não foi possível gerar o PDF';
+            }
+            setTimeout(() => { btn.innerHTML = original; btn.disabled = false; }, 2200);
         });
     }
 

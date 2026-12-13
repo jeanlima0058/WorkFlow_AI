@@ -556,3 +556,5 @@ body { overflow: hidden; }
 .user-menu-nav:hover { background: var(--surface-tint); color: var(--blue-900); }
 .an-model { display: inline-flex; align-items: center; gap: 4px; }
 .an-model .material-symbols-outlined { font-size: 15px; }
+.an-action .spinner { width: 14px; height: 14px; border-width: 2px; }
+.an-action:disabled { opacity: 0.8; cursor: progress; }
