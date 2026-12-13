@@ -1,8 +1,8 @@
-# WorkFlow AI
+# DocFlow AI
 
 ## Plataforma Inteligente para Processamento e Análise de Documentos
 
-O **WorkFlow AI** é uma aplicação web desenvolvida com **FastAPI** para recepção, processamento e análise inteligente de documentos.
+O **DocFlow AI** é uma aplicação web desenvolvida com **FastAPI** para recepção, processamento e análise inteligente de documentos.
 
 O sistema permite que usuários realizem login, enviem documentos e obtenham uma análise estruturada utilizando Inteligência Artificial. Os registros dos usuários, documentos, resultados das análises e logs são armazenados no **Firebase Firestore**.
 

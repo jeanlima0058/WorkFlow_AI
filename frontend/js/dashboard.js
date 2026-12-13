@@ -372,7 +372,7 @@
 
     function setTitle(text) {
         chatTitle.textContent = text;
-        document.title = `${text} · WorkFlow AI`;
+        document.title = `${text} · DocFlow AI`;
     }
 
     function newChat() {
@@ -535,7 +535,7 @@
             let autor = '';
             try { autor = (JSON.parse(sessionStorage.getItem('user_data') || '{}').nome) || ''; } catch (err) { /* ignora */ }
             try {
-                await window.WorkflowReport.download(data, fileName, autor);
+                await window.DocflowReport.download(data, fileName, autor);
                 btn.innerHTML = '<span class="material-symbols-outlined">check</span>PDF baixado';
             } catch (err) {
                 btn.innerHTML = '<span class="material-symbols-outlined">error</span>Não foi possível gerar o PDF';

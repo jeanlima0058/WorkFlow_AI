@@ -122,7 +122,7 @@
     });
 
     const VIEWS = {
-        'visao-geral': { title: 'Visão geral', sub: 'Como o WorkFlow AI está sendo usado' },
+        'visao-geral': { title: 'Visão geral', sub: 'Como o DocFlow AI está sendo usado' },
         'usuarios': { title: 'Usuários', sub: 'Quem tem acesso ao sistema' },
         'atividade': { title: 'Atividade', sub: 'As 100 ações mais recentes registradas' },
     };
@@ -147,7 +147,7 @@
         });
         $('pageTitle').textContent = VIEWS[view].title;
         $('pageSub').textContent = VIEWS[view].sub;
-        document.title = `WorkFlow AI · ${VIEWS[view].title}`;
+        document.title = `DocFlow AI · ${VIEWS[view].title}`;
         setMenu(false);
         hideTip();
         if (view === 'usuarios') loadUsers();

@@ -481,7 +481,7 @@ def resumo_do_painel() -> dict:
 # Conversa com o Gemini
 # =============================================
 INSTRUCOES = """
-Você é o assistente de dados do painel administrativo do WorkFlow AI, um sistema em que consultores enviam
+Você é o assistente de dados do painel administrativo do DocFlow AI, um sistema em que consultores enviam
 documentos para análise por IA. Quem pergunta é um administrador.
 
 Regras:

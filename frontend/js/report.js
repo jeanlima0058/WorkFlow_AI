@@ -116,8 +116,8 @@
         doc.circle(M + 9, 14, 1.7, 'FD');
 
         font(13, 'bold', C.blue900);
-        doc.text('WorkFlow', M + 12.5, 20.6);
-        const wf = doc.getTextWidth('WorkFlow ');
+        doc.text('DocFlow', M + 12.5, 20.6);
+        const wf = doc.getTextWidth('DocFlow ');
         font(13, 'bold', C.gold600);
         doc.text('AI', M + 12.5 + wf, 20.6);
 
@@ -247,14 +247,14 @@
             doc.setLineWidth(0.3);
             doc.line(M, H - 13, W - M, H - 13);
             font(7.5, 'normal', C.ink3);
-            doc.text('Gerado pelo WorkFlow AI. Análise feita por inteligência artificial: confira as informações importantes no documento original.', M, H - 8.5, { maxWidth: CW - 22 });
+            doc.text('Gerado pelo DocFlow AI. Análise feita por inteligência artificial: confira as informações importantes no documento original.', M, H - 8.5, { maxWidth: CW - 22 });
             doc.text(`Página ${i} de ${total}`, W - M, H - 8.5, { align: 'right' });
         }
 
-        doc.setProperties({ title: clean(`Relatório de análise - ${titulo}`), creator: 'WorkFlow AI', author: clean(preparedBy || '') });
+        doc.setProperties({ title: clean(`Relatório de análise - ${titulo}`), creator: 'DocFlow AI', author: clean(preparedBy || '') });
         const base = (fileName || 'documento').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'documento';
         doc.save(`relatorio-${base}.pdf`);
     }
 
-    window.WorkflowReport = { download };
+    window.DocflowReport = { download };
 })();

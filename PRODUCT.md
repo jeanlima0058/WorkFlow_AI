@@ -15,7 +15,7 @@ Academic / portfolio project. The people who use and evaluate it are professors,
 
 ## Product Purpose
 
-WorkFlow AI receives a document (PDF, image, spreadsheet, text, YAML) and returns a structured analysis made by Google Gemini:
+DocFlow AI receives a document (PDF, image, spreadsheet, text, YAML) and returns a structured analysis made by Google Gemini:
 
 - document type and category
 - summary
@@ -47,7 +47,7 @@ Desktop at work, in sessions of several analyses each. Analysis takes roughly 5â
 
 ## Brand Commitments
 
-- Name: **WorkFlow AI**.
+- Name: **DocFlow AI**.
 - Brand colors **blue and gold** must be kept.
 
 ## Evidence on Hand
