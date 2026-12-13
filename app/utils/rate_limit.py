@@ -48,3 +48,21 @@ def limpar_falhas(*chaves: str) -> None:
     with _lock:
         for chave in chaves:
             _falhas.pop(chave, None)
+
+
+# ---------- Limite de uso por janela (ex.: perguntas ao assistente) ----------
+_usos: dict[str, deque] = defaultdict(deque)
+
+
+def consumir(chave: str, maximo: int, janela_segundos: int) -> int:
+    """Registra um uso de `chave`. Se o limite da janela já foi atingido, não registra
+    e devolve quantos segundos faltam para liberar; senão devolve 0."""
+    agora = time.monotonic()
+    with _lock:
+        usos = _usos[chave]
+        while usos and agora - usos[0] > janela_segundos:
+            usos.popleft()
+        if len(usos) >= maximo:
+            return int(janela_segundos - (agora - usos[0])) + 1
+        usos.append(agora)
+        return 0

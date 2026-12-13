@@ -4,12 +4,19 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException
 from google.cloud.firestore_v1.base_query import FieldFilter
 
+import logging
+import os
+
 from app.firebase_config import db
+from app.schemas.assistant import PerguntaAssistente
+from app.services import admin_assistant
+from app.utils import rate_limit
 from app.utils.security import get_current_user
 from app.schemas.user import UserCreate, UserResponse
 from app.status import StatusDocumento, normalizar_status
 
 FUSO = ZoneInfo("America/Sao_Paulo")
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/admin",
@@ -163,3 +170,30 @@ def get_logs(admin_id: str = Depends(is_admin)):
     )
     logs = [log.to_dict() for log in logs_ref]
     return logs
+
+
+@router.post("/assistant")
+def perguntar_ao_assistente(dados: PerguntaAssistente, admin_id: str = Depends(is_admin)):
+    """Responde perguntas sobre os dados do painel, usando só métricas agregadas."""
+    try:
+        limite = max(1, int(os.getenv("ASSISTENTE_LIMITE_HORA", "30")))
+    except ValueError:
+        limite = 30
+    espera = rate_limit.consumir(f"assistente:{admin_id}", limite, 3600)
+    if espera:
+        minutos = max(1, round(espera / 60))
+        raise HTTPException(
+            status_code=429,
+            detail=f"Você chegou ao limite de {limite} perguntas por hora. Tente de novo em {minutos} min.",
+        )
+    try:
+        return admin_assistant.responder(
+            pergunta=dados.pergunta.strip(),
+            historico=[m.model_dump() for m in dados.historico],
+        )
+    except RuntimeError as erro:
+        logger.exception("Falha no assistente do painel")
+        raise HTTPException(
+            status_code=502,
+            detail="O assistente não conseguiu responder agora. Tente novamente em alguns instantes.",
+        ) from erro

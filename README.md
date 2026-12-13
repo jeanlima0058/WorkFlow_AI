@@ -88,12 +88,18 @@ O resultado é armazenado no Firebase Firestore para posterior consulta.
 | `CACHE_ANALISES` | Não | `1` (padrão) reaproveita análises de arquivos idênticos; `0` desliga |
 | `CACHE_ESCOPO` | Não | `usuario` (padrão): cada um reaproveita só as próprias análises; `global`: entre usuários |
 | `CACHE_DIAS` | Não | Validade do cache em dias (padrão `30`) |
+| `GEMINI_MODEL_ASSISTENTE` | Não | Modelo do assistente do painel admin (padrão: o do nível padrão) |
+| `ASSISTENTE_LIMITE_HORA` | Não | Perguntas por hora por administrador no assistente (padrão `30`) |
 
 ### Escolha automática do modelo
 
 Antes de chamar a IA, o app estima a complexidade do documento só olhando o arquivo: tipo, tamanho, número de páginas, se o PDF é escaneado e se a instrução pede uma análise pesada (comparar, apontar riscos, calcular...). Com isso ele escolhe o nível **simples**, **padrão** ou **avançado** e usa o modelo configurado para esse nível.
 
 Se a resposta vier inválida ou com confiança abaixo de `GEMINI_CONFIANCA_MINIMA`, a análise é refeita no nível acima. Cada análise registra o modelo, o nível e os tokens gastos, e o painel admin mostra o resumo dos últimos 7 dias.
+
+### Assistente de dados do painel
+
+No painel admin, o botão **Pergunte à IA** abre um chat sobre o uso do sistema ("qual a taxa de erro por tipo de arquivo?", "compare este mês com o passado"). A IA não acessa o banco: ela recebe um resumo das métricas dos últimos 30 dias e pode pedir só quatro consultas fixas, com parâmetros validados no backend (métricas de um período, comparação de dois períodos, detalhamento por uma dimensão e atividade dos usuários). Só chegam a ela números agregados e nomes de usuários, nunca e-mails, nomes de arquivos ou conteúdo dos documentos. Cada resposta mostra quais consultas foram usadas.
 
 ### Fluxo da análise
 
