@@ -24,6 +24,9 @@ class UserResponse(BaseModel):
     email: EmailStr
     tipo_usuario: str
     data_criacao: datetime
+    ativo: bool = True
+    data_exclusao: datetime | None = None
+    excluido_por: str | None = None  # nome de quem excluiu
 
     model_config = ConfigDict(
         from_attributes=True

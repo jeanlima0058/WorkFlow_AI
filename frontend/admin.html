@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
-    <link rel="icon" href="/favicon.svg?v=20261213c" type="image/svg+xml">
-    <link rel="stylesheet" href="css/base.css?v=20261213c">
-    <link rel="stylesheet" href="css/admin.css?v=20261213c">
+    <link rel="icon" href="/favicon.svg?v=20261213d" type="image/svg+xml">
+    <link rel="stylesheet" href="css/base.css?v=20261213d">
+    <link rel="stylesheet" href="css/admin.css?v=20261213d">
 </head>
 <body>
     <div class="shell" id="shell">
@@ -167,6 +167,7 @@
                         <button type="button" class="active" data-filter="all" aria-pressed="true">Todos</button>
                         <button type="button" data-filter="admin" aria-pressed="false">Administradores</button>
                         <button type="button" data-filter="usuario" aria-pressed="false">Usuários</button>
+                        <button type="button" data-filter="excluidos" aria-pressed="false">Excluídos<span class="seg-count" id="deletedCount"></span></button>
                     </div>
                     <button class="btn btn-primary" id="newUserBtn" type="button">
                         <span class="material-symbols-outlined">person_add</span>Cadastrar usuário
@@ -279,7 +280,23 @@
         </div>
     </div>
 
-    <script src="js/admin.js?v=20261213c"></script>
-    <script src="js/admin-assistant.js?v=20261213c"></script>
+    <!-- ============ CONFIRMAR EXCLUSÃO ============ -->
+    <div class="dialog-backdrop" id="deleteUserOverlay" hidden>
+        <div class="dialog dialog-confirm" role="alertdialog" aria-modal="true" aria-labelledby="deleteUserTitle" aria-describedby="deleteUserText">
+            <span class="confirm-icon"><span class="material-symbols-outlined" aria-hidden="true">person_remove</span></span>
+            <h2 id="deleteUserTitle">Excluir usuário?</h2>
+            <div id="deleteUserText" class="confirm-text"></div>
+            <div class="notice notice-error" id="deleteUserError" hidden>
+                <span class="material-symbols-outlined">error</span><span></span>
+            </div>
+            <footer class="dialog-foot">
+                <button type="button" class="btn btn-ghost" id="cancelDeleteUser">Cancelar</button>
+                <button type="button" class="btn btn-danger-solid" id="confirmDeleteUser">Excluir usuário</button>
+            </footer>
+        </div>
+    </div>
+
+    <script src="js/admin.js?v=20261213d"></script>
+    <script src="js/admin-assistant.js?v=20261213d"></script>
 </body>
 </html>

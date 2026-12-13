@@ -1,7 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from app.schemas.user import UserCreate, UserRegister, UserResponse
 from app.schemas.auth import LoginRequest, TokenResponse
-from app.services.auth_service import create_user, authenticate_user, get_user_by_id
+from app.services.auth_service import (
+    EmailDeUsuarioExcluido,
+    authenticate_user,
+    create_user,
+    get_user_by_id,
+    usuario_ativo,
+)
 from app.utils.rate_limit import limpar_falhas, registrar_falha, segundos_bloqueado
 from app.utils.security import create_access_token, get_current_user
 from app.firebase_config import db
@@ -51,6 +57,9 @@ def register(user_data: UserRegister):
             descricao=f"Novo usuário cadastrado: {new_user['email']}"
         )
         return new_user
+    except EmailDeUsuarioExcluido:
+        # No cadastro público, não revela que a conta existe e foi desativada.
+        raise HTTPException(status_code=400, detail="E-mail já cadastrado")
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
@@ -82,6 +91,9 @@ def login(login_data: LoginRequest, request: Request):
         raise HTTPException(status_code=401, detail="E-mail ou senha inválidos")
 
     limpar_falhas(chave_conta, chave_email)
+    # Só avisa da conta desativada depois de a senha conferir.
+    if not usuario_ativo(user):
+        raise HTTPException(status_code=403, detail="Sua conta foi desativada. Fale com um administrador.")
     token = create_access_token({"sub": str(user["id"]), "email": user["email"]})
     registrar_log(
         usuario_id=user["id"],

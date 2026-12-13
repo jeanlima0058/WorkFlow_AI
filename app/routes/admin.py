@@ -11,7 +11,8 @@ from app.firebase_config import db
 from app.schemas.assistant import PerguntaAssistente
 from app.services import admin_assistant
 from app.utils import rate_limit
-from app.utils.security import get_current_user
+from app.services.auth_service import EmailDeUsuarioExcluido, usuario_ativo
+from app.utils.security import esquecer_usuario, get_current_user
 from app.schemas.user import UserCreate, UserResponse
 from app.status import StatusDocumento, normalizar_status
 
@@ -49,7 +50,9 @@ def is_admin(user_id: str = Depends(get_current_user)):
 @router.get("/stats")
 def get_admin_stats(admin_id: str = Depends(is_admin)):
     """Retorna estatísticas para o dashboard administrativo."""
-    total_users = db.collection("users").count().get()[0][0].value
+    # Lê só o campo `ativo`: contas excluídas não entram no total.
+    usuarios = [s.to_dict() or {} for s in db.collection("users").select(["ativo"]).stream()]
+    total_users = sum(usuario_ativo(u) for u in usuarios)
     total_analyses = db.collection("ai_results").count().get()[0][0].value
 
     # Lê só os campos necessários, não os documentos inteiros.
@@ -68,6 +71,7 @@ def get_admin_stats(admin_id: str = Depends(is_admin)):
 
     return {
         "total_users": total_users,
+        "deleted_users": len(usuarios) - total_users,
         "total_docs": len(all_docs),
         "analyzed_docs": status_counts.get(StatusDocumento.ANALISADO.value, 0),
         "total_analyses": total_analyses,
@@ -138,13 +142,19 @@ def _resumo_ultimos_dias(dias: int) -> dict:
 @router.get("/users", response_model=list[UserResponse])
 def list_users(admin_id: str = Depends(is_admin)):
     """Lista todos os usuários cadastrados."""
-    users_ref = db.collection("users").stream()
     users = []
-    for user in users_ref:
+    for user in db.collection("users").stream():
         data = user.to_dict()
         # Remove a senha do retorno (segurança)
         data.pop("senha", None)
+        data["ativo"] = usuario_ativo(data)
         users.append(data)
+
+    # Troca o id de quem excluiu pelo nome.
+    nomes = {u.get("id"): u.get("nome") for u in users}
+    for u in users:
+        if u.get("excluido_por"):
+            u["excluido_por"] = nomes.get(u["excluido_por"], "administrador removido")
     return users
 
 @router.post("/users", response_model=UserResponse)
@@ -156,8 +166,69 @@ def create_user_admin(user_data: UserCreate, admin_id: str = Depends(is_admin)):
         # Remove a senha do retorno (segurança)
         new_user.pop("senha", None)
         return new_user
+    except EmailDeUsuarioExcluido as error:
+        raise HTTPException(status_code=409, detail=str(error))
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
+
+
+def _buscar_usuario(user_id: str):
+    ref = db.collection("users").document(user_id)
+    snapshot = ref.get()
+    if not snapshot.exists:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+    return ref, snapshot.to_dict()
+
+
+def _registrar(admin_id: str, acao: str, descricao: str):
+    from app.routes.auth import registrar_log
+    admin = db.collection("users").document(admin_id).get().to_dict() or {}
+    registrar_log(usuario_id=admin_id, usuario_email=admin.get("email", ""), acao=acao, descricao=descricao)
+
+
+@router.delete("/users/{user_id}", response_model=UserResponse)
+def excluir_usuario(user_id: str, admin_id: str = Depends(is_admin)):
+    """Exclusão lógica: a conta perde o acesso, mas documentos, análises e logs continuam."""
+    if user_id == admin_id:
+        raise HTTPException(status_code=400, detail="Você não pode excluir a sua própria conta.")
+    ref, usuario = _buscar_usuario(user_id)
+    if not usuario_ativo(usuario):
+        raise HTTPException(status_code=409, detail="Este usuário já está excluído.")
+
+    if str(usuario.get("tipo_usuario", "")).lower().strip() == "admin":
+        admins_ativos = [
+            s for s in db.collection("users").where("tipo_usuario", "==", "admin").stream()
+            if usuario_ativo(s.to_dict())
+        ]
+        if len(admins_ativos) <= 1:
+            raise HTTPException(status_code=400, detail="Não é possível excluir o último administrador.")
+
+    mudancas = {"ativo": False, "data_exclusao": datetime.now(timezone.utc), "excluido_por": admin_id}
+    ref.update(mudancas)
+    esquecer_usuario(user_id)
+    _registrar(admin_id, "EXCLUSAO_USUARIO", f"Usuário excluído: {usuario.get('nome')} ({usuario.get('email')})")
+
+    usuario.update(mudancas)
+    usuario.pop("senha", None)
+    usuario["excluido_por"] = (db.collection("users").document(admin_id).get().to_dict() or {}).get("nome")
+    return usuario
+
+
+@router.post("/users/{user_id}/reactivate", response_model=UserResponse)
+def reativar_usuario(user_id: str, admin_id: str = Depends(is_admin)):
+    ref, usuario = _buscar_usuario(user_id)
+    if usuario_ativo(usuario):
+        raise HTTPException(status_code=409, detail="Este usuário já está ativo.")
+
+    mudancas = {"ativo": True, "data_exclusao": None, "excluido_por": None}
+    ref.update(mudancas)
+    esquecer_usuario(user_id)
+    _registrar(admin_id, "REATIVACAO_USUARIO", f"Usuário reativado: {usuario.get('nome')} ({usuario.get('email')})")
+
+    usuario.update(mudancas)
+    usuario.pop("senha", None)
+    return usuario
+
 
 @router.get("/logs")
 def get_logs(admin_id: str = Depends(is_admin)):

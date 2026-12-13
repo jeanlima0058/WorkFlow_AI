@@ -3,11 +3,25 @@ from app.firebase_config import db
 from app.schemas.user import UserCreate
 from app.utils.security import hash_password, verify_password, create_access_token
 
+class EmailDeUsuarioExcluido(ValueError):
+    """O e-mail pertence a uma conta desativada (soft delete), que pode ser reativada."""
+
+
+def usuario_ativo(user: dict | None) -> bool:
+    """Contas sem o campo `ativo` (criadas antes da exclusão existir) contam como ativas."""
+    return bool(user) and user.get("ativo", True) is not False
+
+
 def create_user(user_data: UserCreate) -> dict:
     email = str(user_data.email).lower().strip()
-    
+
     existing_users = db.collection("users").where("email", "==", email).limit(1).stream()
-    if next(existing_users, None) is not None:
+    existente = next(existing_users, None)
+    if existente is not None:
+        if not usuario_ativo(existente.to_dict()):
+            raise EmailDeUsuarioExcluido(
+                "Este e-mail é de um usuário excluído. Reative a conta na lista de usuários, em Excluídos."
+            )
         raise ValueError("E-mail já cadastrado")
 
     user_ref = db.collection("users").document()
@@ -17,6 +31,7 @@ def create_user(user_data: UserCreate) -> dict:
         "email": email,
         "senha": hash_password(user_data.senha),
         "tipo_usuario": user_data.tipo_usuario,
+        "ativo": True,
         "data_criacao": datetime.now(timezone.utc)
     }
     user_ref.set(user_data_firestore)

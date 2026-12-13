@@ -1,4 +1,6 @@
 import os
+import threading
+import time
 
 from dotenv import load_dotenv
 from passlib.context import CryptContext
@@ -30,6 +32,32 @@ pwd_context = CryptContext(
 )
 
 security = HTTPBearer()
+
+# Situação da conta por alguns segundos, para não ler o Firestore a cada requisição.
+# Ao excluir ou reativar, o painel chama esquecer_usuario() e a mudança vale na hora.
+_SITUACAO_SEGUNDOS = 30
+_situacao: dict[str, tuple[bool, float]] = {}
+_situacao_lock = threading.Lock()
+
+
+def esquecer_usuario(user_id: str) -> None:
+    with _situacao_lock:
+        _situacao.pop(str(user_id), None)
+
+
+def _conta_ativa(user_id: str) -> bool:
+    agora = time.monotonic()
+    with _situacao_lock:
+        guardado = _situacao.get(user_id)
+    if guardado and guardado[1] > agora:
+        return guardado[0]
+
+    from app.services.auth_service import get_user_by_id, usuario_ativo
+
+    ativa = usuario_ativo(get_user_by_id(user_id))
+    with _situacao_lock:
+        _situacao[user_id] = (ativa, agora + _SITUACAO_SEGUNDOS)
+    return ativa
 
 
 def hash_password(password: str) -> str:
@@ -89,11 +117,17 @@ def get_current_user(
                 detail="Token inválido"
             )
 
-        return str(user_id)
-
     except (JWTError, ValueError):
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido ou expirado"
         )
+
+    user_id = str(user_id)
+    if not _conta_ativa(user_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Sua conta foi desativada. Fale com um administrador."
+        )
+    return user_id

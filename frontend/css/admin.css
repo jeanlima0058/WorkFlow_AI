@@ -474,3 +474,50 @@ body { background: transparent; }
     .as-dots i { animation: none; opacity: 0.8; }
     .as-body { scroll-behavior: auto; }
 }
+
+/* =============================================
+   EXCLUSÃO DE USUÁRIOS
+   ============================================= */
+.seg-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--err-bg); color: var(--err); font-size: 0.6875rem; font-weight: 700; }
+.seg-count:empty { display: none; }
+
+.users-table .row-actions { width: 1%; white-space: nowrap; text-align: right; }
+.row-action { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 10px; font-size: 0.8125rem; font-weight: 600; color: var(--blue-600); border: 1px solid var(--line); background: #fff; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.row-action:hover:not(:disabled) { border-color: var(--blue-500); background: var(--blue-50); }
+.row-action .material-symbols-outlined { font-size: 18px; }
+.row-action .spinner { width: 14px; height: 14px; border-width: 2px; }
+.row-action.danger { width: 34px; padding: 0; justify-content: center; color: var(--ink-3); border-color: transparent; background: transparent; }
+.row-action.danger:hover, .row-action.danger:focus-visible { color: var(--err); background: var(--err-bg); border-color: var(--err-line); }
+.you-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--ink-3); background: var(--surface-tint); }
+
+.users-table tr.is-deleted .u-avatar { background: var(--surface-tint); color: var(--ink-3); }
+.users-table tr.is-deleted .u-name { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+.users-table tr.is-deleted .role { background: var(--surface-tint); color: var(--ink-3); }
+
+.dialog-confirm { width: min(440px, 100%); text-align: center; padding: 28px 26px 22px; }
+.confirm-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--err-bg); color: var(--err); margin-bottom: 12px; }
+.confirm-icon .material-symbols-outlined { font-size: 26px; }
+.dialog-confirm h2 { font-size: 1.125rem; font-weight: 700; color: var(--blue-900); overflow-wrap: anywhere; }
+.confirm-text { margin-top: 8px; font-size: 0.875rem; color: var(--ink-2); line-height: 1.55; text-align: left; }
+.confirm-text p { text-align: center; overflow-wrap: anywhere; }
+.confirm-text ul { margin-top: 12px; padding: 12px 14px 12px 32px; border-radius: 12px; background: var(--surface-tint); }
+.confirm-text li + li { margin-top: 4px; }
+.dialog-confirm .notice { margin-top: 12px; text-align: left; }
+.dialog-confirm .dialog-foot { justify-content: center; margin-top: 20px; }
+.dialog-confirm .dialog-foot .btn { flex: 1; justify-content: center; }
+.btn-danger-solid { background: var(--err); color: #fff; box-shadow: 0 8px 18px -10px rgba(192, 53, 43, 0.8); }
+.btn-danger-solid:hover:not(:disabled) { background: #a52d24; }
+
+@media (max-width: 560px) {
+    #userTypeFilter { overflow-x: auto; max-width: 100%; }
+    #userTypeFilter button { white-space: nowrap; }
+}
+@media (max-width: 560px) {
+    .users-table th, .users-table td { padding-left: 10px; padding-right: 10px; }
+    .users-table .u-cell { gap: 10px; }
+    .users-table .u-email { overflow-wrap: anywhere; }
+    /* Perfil só com o ícone: o texto continua lá para leitores de tela. */
+    .users-table .role { font-size: 0; gap: 0; padding: 6px; }
+    .users-table .role .material-symbols-outlined { font-size: 16px; }
+}
+.notice[hidden] { display: none; }

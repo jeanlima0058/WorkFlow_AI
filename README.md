@@ -97,6 +97,10 @@ Antes de chamar a IA, o app estima a complexidade do documento só olhando o arq
 
 Se a resposta vier inválida ou com confiança abaixo de `GEMINI_CONFIANCA_MINIMA`, a análise é refeita no nível acima. Cada análise registra o modelo, o nível e os tokens gastos, e o painel admin mostra o resumo dos últimos 7 dias.
 
+### Exclusão de usuários
+
+No painel admin, em **Usuários**, o administrador pode excluir uma conta. A exclusão é lógica (soft delete): o registro fica no Firestore com `ativo: false`, `data_exclusao` e `excluido_por`, e os documentos, análises e logs da pessoa continuam. A conta perde o acesso na hora (inclusive sessões abertas) e pode ser reativada na aba **Excluídos**. Ninguém pode excluir a própria conta nem o último administrador. Contas antigas, sem o campo `ativo`, contam como ativas.
+
 ### Assistente de dados do painel
 
 No painel admin, o botão **Pergunte à IA** abre um chat sobre o uso do sistema ("qual a taxa de erro por tipo de arquivo?", "compare este mês com o passado"). A IA não acessa o banco: ela recebe um resumo das métricas dos últimos 30 dias e pode pedir só quatro consultas fixas, com parâmetros validados no backend (métricas de um período, comparação de dois períodos, detalhamento por uma dimensão e atividade dos usuários). Só chegam a ela números agregados e nomes de usuários, nunca e-mails, nomes de arquivos ou conteúdo dos documentos. Cada resposta mostra quais consultas foram usadas.

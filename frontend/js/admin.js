@@ -192,16 +192,21 @@
         return 10 * pow;
     }
 
+    function adminsNote(admins, excluidos) {
+        const base = `${fmtNum(admins)} ${admins === 1 ? 'administrador' : 'administradores'}`;
+        return excluidos ? `${base} · ${fmtNum(excluidos)} ${excluidos === 1 ? 'excluído' : 'excluídos'}` : base;
+    }
+
     function renderKpis() {
         const s = stats;
         const taxa = s.total_docs ? (s.analyzed_docs / s.total_docs) * 100 : 0;
         const semana = (s.analyses_per_day || []).reduce((a, d) => a + d.total, 0);
-        const admins = usersCache ? usersCache.filter(u => u.tipo_usuario === 'admin').length : null;
+        const admins = usersCache ? usersCache.filter(u => u.ativo !== false && u.tipo_usuario === 'admin').length : null;
         $('kpis').innerHTML = `
             <div class="kpi">
                 <span class="kpi-label"><span class="material-symbols-outlined">group</span>Usuários</span>
                 <span class="kpi-value">${fmtNum(s.total_users)}</span>
-                <span class="kpi-note" id="kpiAdmins">${admins === null ? '&nbsp;' : `${fmtNum(admins)} ${admins === 1 ? 'administrador' : 'administradores'}`}</span>
+                <span class="kpi-note" id="kpiAdmins">${admins === null ? '&nbsp;' : adminsNote(admins, s.deleted_users || 0)}</span>
             </div>
             <div class="kpi">
                 <span class="kpi-label"><span class="material-symbols-outlined">description</span>Documentos enviados</span>
@@ -435,6 +440,8 @@
         LOGIN: { label: 'Entrou no sistema', icon: 'login', cls: 'login' },
         AI_ANALYSIS: { label: 'Análise de documento', icon: 'auto_awesome', cls: 'ai' },
         CADASTRO_USUARIO: { label: 'Novo usuário', icon: 'person_add', cls: 'user' },
+        EXCLUSAO_USUARIO: { label: 'Usuário excluído', icon: 'person_remove', cls: 'del' },
+        REATIVACAO_USUARIO: { label: 'Usuário reativado', icon: 'person_check', cls: 'user' },
         EXCLUSAO_DOCUMENTO: { label: 'Documento excluído', icon: 'delete', cls: 'del' },
         UPLOAD: { label: 'Envio de arquivo', icon: 'upload_file', cls: '' },
     };
@@ -527,15 +534,25 @@
     // USUÁRIOS
     // =============================================
     let userFilter = 'all';
+    let meuId = null;
+    try { meuId = JSON.parse(sessionStorage.getItem('user_data') || '{}').id || null; } catch (e) { /* ignora */ }
 
     async function fetchUsers(force = false) {
         if (usersCache && !force) return usersCache;
+        if (!meuId) {
+            // Entrou sem passar pelo login desta aba: descobre quem é para esconder o "excluir" da própria conta.
+            try { meuId = (await apiFetch('/auth/me')).id; } catch (e) { /* o servidor também impede */ }
+        }
         usersCache = await apiFetch('/admin/users');
         usersCache.sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
-        $('navUsersCount').textContent = fmtNum(usersCache.length);
-        const admins = usersCache.filter(u => u.tipo_usuario === 'admin').length;
+        const ativos = usersCache.filter(u => u.ativo !== false);
+        const excluidos = usersCache.length - ativos.length;
+        $('navUsersCount').textContent = fmtNum(ativos.length);
+        $('deletedCount').textContent = excluidos ? fmtNum(excluidos) : '';
+        const admins = ativos.filter(u => u.tipo_usuario === 'admin').length;
         const note = $('kpiAdmins');
-        if (note) note.textContent = `${fmtNum(admins)} ${admins === 1 ? 'administrador' : 'administradores'}`;
+        if (note) note.textContent = adminsNote(admins, excluidos);
+        if (stats) { stats.total_users = ativos.length; stats.deleted_users = excluidos; }
         return usersCache;
     }
 
@@ -543,32 +560,48 @@
         const container = $('usersListContainer');
         const termo = $('userSearchInput').value.trim().toLowerCase();
         let lista = usersCache || [];
-        if (userFilter !== 'all') lista = lista.filter(u => u.tipo_usuario === userFilter);
+        if (userFilter === 'excluidos') lista = lista.filter(u => u.ativo === false);
+        else {
+            lista = lista.filter(u => u.ativo !== false);
+            if (userFilter !== 'all') lista = lista.filter(u => u.tipo_usuario === userFilter);
+        }
         if (termo) lista = lista.filter(u => String(u.nome).toLowerCase().includes(termo) || String(u.email).toLowerCase().includes(termo));
 
         if (!lista.length) {
-            container.innerHTML = emptyBlock('person_search', termo || userFilter !== 'all' ? 'Nenhum usuário encontrado.' : 'Nenhum usuário cadastrado.');
+            const msg = userFilter === 'excluidos' && !termo ? 'Nenhum usuário excluído.'
+                : termo || userFilter !== 'all' ? 'Nenhum usuário encontrado.' : 'Nenhum usuário cadastrado.';
+            container.innerHTML = emptyBlock(userFilter === 'excluidos' ? 'person_off' : 'person_search', msg);
             return;
         }
 
         container.innerHTML = `
             <table class="users-table">
-                <thead><tr><th>Nome</th><th>Perfil</th><th>Cadastrado em</th></tr></thead>
+                <thead><tr><th>Nome</th><th>Perfil</th><th>${userFilter === 'excluidos' ? 'Excluído em' : 'Cadastrado em'}</th><th><span class="sr-only">Ações</span></th></tr></thead>
                 <tbody>${lista.map(u => {
                     const admin = u.tipo_usuario === 'admin';
-                    const criado = u.data_criacao ? new Date(u.data_criacao).toLocaleDateString('pt-BR') : '—';
+                    const excluido = u.ativo === false;
+                    const quando = excluido ? u.data_exclusao : u.data_criacao;
+                    const data = quando ? new Date(quando).toLocaleDateString('pt-BR') : '—';
+                    const eu = u.id === meuId;
+                    const acao = excluido
+                        ? `<button type="button" class="row-action" data-reactivate="${escapeHTML(u.id)}"><span class="material-symbols-outlined" aria-hidden="true">person_check</span>Reativar</button>`
+                        : eu ? '<span class="you-tag">Você</span>'
+                        : `<button type="button" class="row-action danger" data-delete-user="${escapeHTML(u.id)}" aria-label="Excluir ${escapeHTML(u.nome)}" data-tip="Excluir usuário"><span class="material-symbols-outlined" aria-hidden="true">person_remove</span></button>`;
                     return `
-                    <tr>
+                    <tr${excluido ? ' class="is-deleted"' : ''}>
                         <td><div class="u-cell">
                             <span class="u-avatar${admin ? ' admin' : ''}" aria-hidden="true">${escapeHTML(String(u.nome || '?').trim().charAt(0).toUpperCase())}</span>
                             <div style="min-width:0"><div class="u-name">${escapeHTML(u.nome)}</div><div class="u-email">${escapeHTML(u.email)}</div></div>
                         </div></td>
                         <td><span class="role${admin ? ' admin' : ''}"><span class="material-symbols-outlined" aria-hidden="true">${admin ? 'shield_person' : 'person'}</span>${admin ? 'Administrador' : 'Usuário'}</span></td>
-                        <td>${escapeHTML(criado)}</td>
+                        <td>${escapeHTML(data)}${excluido && u.excluido_por ? `<div class="u-email">por ${escapeHTML(u.excluido_por)}</div>` : ''}</td>
+                        <td class="row-actions">${acao}</td>
                     </tr>`;
                 }).join('')}</tbody>
             </table>
-            <div class="table-foot">${fmtNum(lista.length)} de ${fmtNum(usersCache.length)} usuários</div>`;
+            <div class="table-foot">${userFilter === 'excluidos'
+                ? `${fmtNum(lista.length)} ${lista.length === 1 ? 'usuário excluído' : 'usuários excluídos'} · os documentos e análises deles continuam no sistema`
+                : `${fmtNum(lista.length)} de ${fmtNum(usersCache.filter(u => u.ativo !== false).length)} usuários ativos`}</div>`;
     }
 
     async function loadUsers(force = false) {
@@ -591,6 +624,80 @@
             b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
         });
         renderUsers();
+    });
+
+    // ===== Excluir e reativar =====
+    const delOverlay = $('deleteUserOverlay');
+    const delError = $('deleteUserError');
+    const delBtn = $('confirmDeleteUser');
+    let delAlvo = null;
+    let delFocus = null;
+
+    function openDelete(user) {
+        delAlvo = user;
+        delFocus = document.activeElement;
+        delError.hidden = true;
+        $('deleteUserTitle').textContent = `Excluir ${user.nome}?`;
+        $('deleteUserText').innerHTML = `
+            <p><b>${escapeHTML(user.email)}</b> perde o acesso na hora, inclusive se estiver com o sistema aberto.</p>
+            <ul>
+                <li>Os documentos e análises continuam no sistema e nos gráficos.</li>
+                <li>Você pode reativar a conta depois, em <b>Excluídos</b>.</li>
+            </ul>`;
+        delOverlay.hidden = false;
+        setTimeout(() => $('cancelDeleteUser').focus(), 30);
+    }
+    function closeDelete() {
+        if (delOverlay.hidden) return;
+        delOverlay.hidden = true;
+        delAlvo = null;
+        if (delFocus && document.contains(delFocus)) delFocus.focus();
+    }
+
+    async function afterUserChange() {
+        await loadUsers(true);
+        if (stats) renderKpis();
+        try { await fetchLogs(true); renderRecent(); if (!$('view-atividade').hidden) renderLogs(); } catch (e) { /* atividade mostra o erro */ }
+    }
+
+    $('cancelDeleteUser').addEventListener('click', closeDelete);
+    delOverlay.addEventListener('click', (e) => { if (e.target === delOverlay) closeDelete(); });
+    delBtn.addEventListener('click', async () => {
+        if (!delAlvo) return;
+        delBtn.disabled = true;
+        delBtn.textContent = 'Excluindo…';
+        try {
+            await apiFetch(`/admin/users/${encodeURIComponent(delAlvo.id)}`, { method: 'DELETE' });
+            closeDelete();
+            await afterUserChange();
+        } catch (error) {
+            delError.querySelector('span:last-child').textContent = error.message;
+            delError.hidden = false;
+        } finally {
+            delBtn.disabled = false;
+            delBtn.textContent = 'Excluir usuário';
+        }
+    });
+
+    $('usersListContainer').addEventListener('click', async (e) => {
+        const del = e.target.closest('[data-delete-user]');
+        if (del) {
+            const user = (usersCache || []).find(u => u.id === del.dataset.deleteUser);
+            if (user) openDelete(user);
+            return;
+        }
+        const rea = e.target.closest('[data-reactivate]');
+        if (!rea) return;
+        rea.disabled = true;
+        rea.innerHTML = '<span class="spinner"></span>Reativando…';
+        try {
+            await apiFetch(`/admin/users/${encodeURIComponent(rea.dataset.reactivate)}/reactivate`, { method: 'POST' });
+            await afterUserChange();
+        } catch (error) {
+            rea.disabled = false;
+            rea.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">error</span>Tentar de novo';
+            rea.title = error.message;
+        }
     });
 
     // ===== Novo usuário =====
@@ -650,7 +757,7 @@
             });
             closeNewUser();
             await loadUsers(true);
-            if (stats) { stats.total_users = usersCache.length; renderKpis(); }
+            if (stats) renderKpis();
         } catch (error) {
             showFormError(error.message);
         } finally {
@@ -707,7 +814,8 @@
 
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        if (!overlay.hidden) closeNewUser();
+        if (!delOverlay.hidden) closeDelete();
+        else if (!overlay.hidden) closeNewUser();
         else setMenu(false);
     });
 
