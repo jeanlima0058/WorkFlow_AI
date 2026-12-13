@@ -496,6 +496,9 @@ a { color: inherit; }
 /* ---------- Telas menores ---------- */
 @media (max-width: 960px) {
     .nav-links { display: none; }
+    /* Nenhuma decoração pode alargar a página no celular. */
+    html, body { overflow-x: clip; }
+    .pain, .daily, .report { overflow-x: clip; }
     .topnav { justify-content: space-between; }
     .hero { grid-template-columns: 1fr; min-height: auto; padding-top: 104px; padding-bottom: 96px; gap: 48px; }
     .hero-flow { -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 30%, #000 55%); mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.3) 30%, #000 55%); }
@@ -503,13 +506,19 @@ a { color: inherit; }
     .row:nth-of-type(even) .row-copy { order: 0; }
     .pile { height: 340px; }
 
-    /* Palco fixo no topo; o texto de cada passo rola embaixo dele. */
-    .story-grid { grid-template-columns: 1fr; gap: 0; padding-bottom: 470px; }
+    /* Palco fixo no topo; o texto de cada passo rola embaixo dele.
+       --stage-scale vem do js/landing.js e encolhe o palco em celulares baixos. */
+    .story-grid {
+        --stage-base: 430px;
+        --stage-room: calc(var(--stage-base) * var(--stage-scale, 1) + 34px);
+        grid-template-columns: 1fr; gap: 0; padding-bottom: var(--stage-room);
+    }
     .story { padding-bottom: 40px; }
     .stage-wrap { position: sticky; top: 70px; z-index: 3; height: 0; }
-    .stage-wrap::before { content: ''; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); top: -12px; height: 14px; background: #f0f5fd; }
-    .stage { position: relative; top: 0; min-height: 0; height: 430px; padding: 18px; transform: scale(var(--stage-scale, 1)); transform-origin: top center; }
-    .steps { padding-top: 460px; }
+    /* Fundo atrás do palco: o texto que já passou some embaixo dele, inclusive nas laterais. */
+    .stage-wrap::before { content: ''; position: absolute; left: calc(-1 * var(--gutter)); right: calc(-1 * var(--gutter)); top: -14px; height: calc(var(--stage-base) * var(--stage-scale, 1) + 34px); background: linear-gradient(180deg, #eff4fc 88%, rgba(239, 244, 252, 0)); }
+    .stage { position: relative; top: 0; min-height: 0; height: var(--stage-base); padding: 18px; transform: scale(var(--stage-scale, 1)); transform-origin: top center; }
+    .steps { padding-top: var(--stage-room); }
     .step { min-height: 0; justify-content: flex-start; padding: 0 0 46vh; }
     .step:first-child { min-height: 0; }
     .step:last-child { min-height: 0; padding-bottom: 8vh; }
@@ -524,12 +533,16 @@ a { color: inherit; }
     .btn-enter, .btn-soft { height: 50px; padding: 0 20px; }
     .hero-actions { flex-direction: column; align-items: stretch; }
     .hero-actions a { justify-content: center; }
-    .pile { height: 300px; transform: scale(0.82); }
+    /* A pilha encolhe de verdade (não só na aparência) para nunca alargar a página. */
+    .pile { height: 290px; }
+    .sheet { width: 160px; height: 210px; padding: 14px; }
+    .s1 { --x: -62px; --y: 14px; }
+    .s2 { --x: 62px; --y: -30px; }
+    .s3 { --x: -26px; --y: -50px; }
+    .s4 { --x: 30px; --y: 44px; }
     .st-reading { top: 160px; }
     .st-page { width: 92px; height: 124px; }
-    .stage { height: 480px; }
-    .steps { padding-top: 510px; }
-    .story-grid { padding-bottom: 510px; }
+    .story-grid { --stage-base: 480px; }
     .hc-file { margin-right: 0; margin-top: 26px; }
     .foot { flex-direction: column; align-items: flex-start; }
     .foot p { text-align: left; }

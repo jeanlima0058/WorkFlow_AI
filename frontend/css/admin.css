@@ -521,3 +521,62 @@ body { background: transparent; }
     .users-table .role .material-symbols-outlined { font-size: 16px; }
 }
 .notice[hidden] { display: none; }
+
+/* =============================================
+   CELULAR
+   Só telas estreitas; no computador nada muda.
+   ============================================= */
+@media (max-width: 900px) {
+    /* Barra do topo compacta e sempre à mão. */
+    .main { padding-top: 0; }
+    .topbar {
+        position: sticky; top: 0; z-index: 20;
+        gap: 8px; margin: 0 -16px 16px; padding: 10px 12px;
+        background: rgba(245, 249, 255, 0.88);
+        backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+        border-bottom: 1px solid var(--line);
+    }
+    .topbar h1 { font-size: 1.25rem; }
+    .ask-btn, #refreshBtn { min-height: 44px; }
+    .table-toggle { min-height: 40px; padding-inline: 12px; }
+    .segmented button { min-height: 40px; }
+    .side .nav-item { min-height: 48px; }
+}
+@media (max-width: 560px) {
+    .topbar p { display: none; }
+    .ask-btn, #refreshBtn { width: 44px; padding: 0; justify-content: center; }
+
+    /* Usuários: busca e cadastro em largura total; filtros rolam de lado com aviso na borda. */
+    #view-usuarios .toolbar { gap: 10px; }
+    #view-usuarios .search, #newUserBtn { flex: 1 1 100%; min-width: 0; justify-content: center; height: 46px; }
+    #userTypeFilter {
+        flex: 1 1 100%;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+        mask-image: linear-gradient(90deg, #000 85%, transparent);
+    }
+    #userTypeFilter::-webkit-scrollbar { display: none; }
+    #userTypeFilter button:last-child { margin-right: 28px; }
+    .row-action { min-height: 40px; }
+    .row-action.danger { width: 44px; height: 44px; }
+
+    /* Atividade: filtros num bloco de duas colunas em vez de quatro linhas. */
+    #view-atividade .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* Rótulo em cima do valor: a data cabe inteira mesmo em telas de 360px. */
+    #view-atividade .field-inline { flex-direction: column; align-items: stretch; gap: 0; height: auto; min-height: 56px; padding: 7px 12px 4px; border-radius: 16px; min-width: 0; }
+    #view-atividade .field-inline > span { font-size: 0.6875rem; font-weight: 600; line-height: 1.2; }
+    #view-atividade .field-inline input, #view-atividade .field-inline select { min-width: 0; width: 100%; padding: 2px 0; }
+    #view-atividade .field-inline:nth-child(3) { grid-column: 1 / -1; }
+    #view-atividade .field-inline select { flex: 1; min-width: 0; }
+    #clearLogsFilterBtn { grid-column: 1 / -1; justify-content: center; min-height: 44px; }
+
+    /* Diálogos sobem de baixo, como no celular. */
+    .dialog-backdrop { place-items: end center; padding: 0; }
+    .dialog-backdrop > * { width: 100%; max-width: none; border-radius: 24px 24px 0 0; max-height: 92dvh; overflow-y: auto; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+    .dialog-foot .btn { flex: 1; justify-content: center; min-height: 46px; }
+    .field input { height: 48px; }
+
+    /* Assistente em tela cheia: botões e campo confortáveis. */
+    .as-send { width: 44px; height: 44px; }
+    .as-form { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}

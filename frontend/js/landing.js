@@ -78,18 +78,49 @@
         if (n >= 2 && !countedConf) { countedConf = true; countTo(81); }
     }
 
+    // No celular o palco fica fixo no topo. Em aparelhos baixos ele encolhe para sobrar
+    // espaço ao texto, e o passo ativo é o que aparece logo abaixo dele.
+    const storyGrid = $('.story-grid');
+    const narrow = window.matchMedia('(max-width: 960px)');
+    const NAV = 70;
+    let stepObserver = null, fittedFor = '';
+
+    function fitStage() {
+        if (!narrow.matches) {
+            storyGrid.style.removeProperty('--stage-scale');
+            return null;
+        }
+        const base = parseFloat(getComputedStyle(storyGrid).getPropertyValue('--stage-base')) || 430;
+        const scale = Math.max(0.7, Math.min(1, (window.innerHeight - NAV - 170) / base));
+        storyGrid.style.setProperty('--stage-scale', scale.toFixed(3));
+        return NAV + base * scale;
+    }
+
+    function watchSteps() {
+        // A barra de endereço do celular muda a altura a cada rolagem: só refaz se o tamanho mudar de verdade.
+        const key = `${window.innerWidth}x${Math.round(window.innerHeight / 120)}`;
+        if (key === fittedFor) return;
+        fittedFor = key;
+        const stageBottom = fitStage();
+        if (stepObserver) stepObserver.disconnect();
+        const rootMargin = stageBottom === null
+            ? '-45% 0px -45% 0px'
+            : `-${Math.round(stageBottom + 8)}px 0px -${Math.max(0, Math.round(window.innerHeight - stageBottom - 110))}px 0px`;
+        stepObserver = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) setStep(Number(e.target.dataset.step)); });
+        }, { rootMargin });
+        steps.forEach(s => stepObserver.observe(s));
+    }
+
     if (reduce) {
         // Sem animação: a análise aparece pronta e todos os passos ficam legíveis.
+        fitStage();
         setStep(4);
         steps.forEach(s => s.classList.add('active'));
+        window.addEventListener('resize', fitStage);
     } else if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-            entries.forEach(e => { if (e.isIntersecting) setStep(Number(e.target.dataset.step)); });
-        }, {
-            // No celular o palco fica no topo da tela: o passo ativo é o que está logo abaixo dele.
-            rootMargin: window.matchMedia('(max-width: 960px)').matches ? '-68% 0px -12% 0px' : '-45% 0px -45% 0px',
-        });
-        steps.forEach(s => io.observe(s));
+        watchSteps();
+        window.addEventListener('resize', watchSteps);
     } else {
         setStep(4);
     }

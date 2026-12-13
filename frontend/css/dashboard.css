@@ -558,3 +558,28 @@ body { overflow: hidden; }
 .an-model .material-symbols-outlined { font-size: 15px; }
 .an-action .spinner { width: 14px; height: 14px; border-width: 2px; }
 .an-action:disabled { opacity: 0.8; cursor: progress; }
+
+/* ============ CELULAR: toques confortáveis e nada escondido ============ */
+@media (max-width: 900px) {
+    .search-field { height: 46px; }
+    .new-chat { height: 48px; }
+    .conv { min-height: 54px; padding: 10px 12px; }
+    .conv-wrap .conv { padding-right: 52px; }
+    /* Lixeira com área de toque de 44px, discreta; excluir ainda pede confirmação. */
+    .conv-delete { right: 2px; width: 44px; height: 44px; opacity: 0.55; }
+    .conv-confirm { min-height: 54px; }
+    .conv-confirm button { min-height: 40px; padding: 0 14px; }
+    .chat-topbar { min-height: 56px; }
+    .composer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+    /* Erros do envio (arquivo grande, formato) continuam aparecendo no celular. */
+    .composer-hint.error { display: block; }
+    /* Rodapé da análise: data em cima, ações grandes embaixo, PDF em destaque. */
+    .an-foot { gap: 8px; }
+    .an-foot .spacer { flex-basis: 100%; height: 0; }
+    .an-foot .an-action { flex: 1; justify-content: center; min-height: 44px; border: 1px solid var(--line-strong); background: var(--surface-solid); }
+    .an-foot .an-action[data-download] { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+    .an-foot .an-action[data-download]:hover { background: var(--blue-700); color: #fff; }
+    .an-details summary { min-height: 48px; }
+}
