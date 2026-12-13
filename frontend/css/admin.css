@@ -461,7 +461,7 @@ body { background: transparent; }
 .as-send:hover:not(:disabled) { background: var(--blue-700); }
 .as-send:disabled { opacity: 0.35; }
 .as-send .material-symbols-outlined { font-size: 20px; }
-.as-note { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 14px 12px; font-size: 0.71875rem; color: var(--ink-3); text-align: center; }
+.as-note { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 14px 12px; font-size: 0.75rem; color: var(--ink-3); text-align: center; }
 .as-note .material-symbols-outlined { font-size: 13px; }
 
 @media (max-width: 560px) {
