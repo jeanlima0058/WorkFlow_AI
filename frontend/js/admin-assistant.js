@@ -176,7 +176,7 @@
             });
             if (res.status === 401 || res.status === 403) {
                 sessionStorage.removeItem('access_token');
-                window.location.href = '/';
+                window.location.href = '/entrar';
                 return;
             }
             const dados = await res.json().catch(() => ({}));

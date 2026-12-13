@@ -5,7 +5,7 @@
 
     const token = sessionStorage.getItem('access_token');
     if (!token) {
-        window.location.href = '/';
+        window.location.href = '/entrar';
         return;
     }
 
@@ -67,7 +67,7 @@
         if (response.status === 401 || response.status === 403) {
             sessionStorage.removeItem('access_token');
             sessionStorage.removeItem('user_data');
-            window.location.href = '/';
+            window.location.href = '/entrar';
             throw new Error('Acesso negado.');
         }
         const contentType = response.headers.get('content-type') || '';
@@ -118,7 +118,7 @@
     $('logoutBtn').addEventListener('click', () => {
         sessionStorage.removeItem('access_token');
         sessionStorage.removeItem('user_data');
-        window.location.href = '/';
+        window.location.href = '/entrar';
     });
 
     const VIEWS = {

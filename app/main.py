@@ -36,7 +36,7 @@ app.add_middleware(
 async def sem_cache_do_frontend(request: Request, call_next):
     response = await call_next(request)
     caminho = request.url.path
-    if caminho == "/" or caminho.endswith(".html") or caminho.startswith(("/css/", "/js/")) or caminho.startswith("/favicon"):
+    if caminho in ("/", "/entrar") or caminho.endswith(".html") or caminho.startswith(("/css/", "/js/")) or caminho.startswith("/favicon"):
         response.headers["Cache-Control"] = "no-cache"
     return response
 
@@ -53,7 +53,11 @@ app.include_router(admin_router)
 
 # Rotas para servir o frontend
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
-def frontend():
+def landing():
+    return FileResponse(FRONTEND_DIR / "landing.html")
+
+@app.api_route("/entrar", methods=["GET", "HEAD"], include_in_schema=False)
+def login_page():
     return FileResponse(FRONTEND_DIR / "index.html")
 
 @app.get("/dashboard.html", include_in_schema=False)

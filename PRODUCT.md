@@ -8,10 +8,12 @@ web
 
 ## Users
 
-Academic / portfolio project. The people who use and evaluate it are professors, an examining panel and recruiters, who judge both the product and the engineering. Inside the product there are two roles:
+Internal tool for a single company; not a SaaS, so there is no sales, pricing or contact flow. Accounts are created by the admin. Inside the product there are two roles:
 
-- **Usuário (user):** works on a desktop. Uploads documents for analysis several times a session, then goes back to the history and search to find past analyses.
-- **Administrador (admin):** creates accounts, follows usage statistics and reads the operation logs.
+- **Usuário (user):** the company's consultants. They work on a desktop, upload client documents for analysis several times a session, download the PDF report to send to the client, and go back to the history and search to find past analyses.
+- **Administrador (admin):** the consultants' supervisor. Creates and removes accounts, follows usage statistics, reads the operation logs and asks the data assistant about usage.
+
+The public landing page (`/`) introduces the tool to the consultants; the login lives at `/entrar`.
 
 ## Product Purpose
 

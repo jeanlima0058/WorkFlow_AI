@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocFlow AI · Análise de documentos com IA</title>
+    <meta name="description" content="Envie um documento e receba uma análise estruturada: resumo, pontos de atenção, recomendações e um relatório em PDF para o cliente.">
+    <script>
+        // Quem já está logado vai direto para o app.
+        document.documentElement.classList.add('js');
+        (function () {
+            try {
+                if (!sessionStorage.getItem('access_token')) return;
+                var u = JSON.parse(sessionStorage.getItem('user_data') || '{}');
+                var tipo = String(u.tipo_usuario || '').toLowerCase().trim();
+                location.replace(tipo === 'admin' ? '/admin.html' : '/dashboard.html');
+            } catch (e) { /* segue na landing */ }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+    <link rel="icon" href="/favicon.svg?v=20261213e" type="image/svg+xml">
+    <link rel="stylesheet" href="css/base.css?v=20261213e">
+    <link rel="stylesheet" href="css/flow.css?v=20261213e">
+    <link rel="stylesheet" href="css/landing.css?v=20261213e">
+</head>
+<body>
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+    <!-- ============ BARRA SUPERIOR ============ -->
+    <header class="topnav" id="topnav">
+        <a class="nav-brand" href="#inicio" aria-label="DocFlow AI, início">
+            <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">analytics</span></span>
+            <span class="brand-name">DocFlow <em>AI</em></span>
+        </a>
+        <nav class="nav-links" aria-label="Seções">
+            <a href="#como-funciona">Como funciona</a>
+            <a href="#relatorio">Relatório</a>
+            <a href="#gestor">Para gestores</a>
+        </nav>
+        <a class="btn-enter small" href="/entrar">Entrar<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+    </header>
+
+    <main id="conteudo">
+
+        <!-- ============ HERÓI ============ -->
+        <section class="hero" id="inicio" aria-labelledby="heroTitle">
+            <div class="hero-flow" aria-hidden="true">
+                <canvas class="hero-canvas" id="heroCanvas"></canvas>
+            </div>
+
+            <div class="hero-copy">
+                <h1 id="heroTitle">Do documento à análise <span class="hl">pronta para o cliente.</span></h1>
+                <p class="lead">Envie o contrato, a fatura ou a planilha. O DocFlow lê o arquivo inteiro e devolve o que importa: resumo, pontos de atenção e recomendações, num relatório que você entrega com o seu nome.</p>
+                <div class="hero-actions">
+                    <a class="btn-enter" href="/entrar">Entrar no DocFlow<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+                    <a class="btn-soft" href="#como-funciona"><span class="material-symbols-outlined" aria-hidden="true">play_circle</span>Ver como funciona</a>
+                </div>
+            </div>
+
+            <figure class="hero-card" id="heroCard" aria-label="Exemplo de análise de uma fatura de energia">
+                <span class="sample-tag">Exemplo</span>
+                <div class="hc-file">
+                    <span class="hc-file-icon"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span></span>
+                    <span class="hc-file-name">fatura_energia_marco.pdf</span>
+                    <span class="hc-done"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Analisado</span>
+                </div>
+                <div class="hc-head">
+                    <div>
+                        <strong>Fatura de energia elétrica</strong>
+                        <span class="chip-cat">Financeiro</span>
+                    </div>
+                    <span class="conf high"><b>92%</b><small>confiança</small></span>
+                </div>
+                <p class="hc-summary">Fatura de março no valor de <b>R$ 412,37</b>, com vencimento em 15/04. O consumo de 386 kWh está 18% acima da média dos últimos seis meses.</p>
+                <div class="hc-alert">
+                    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+                    <span>Cobrança de R$ 23,10 em juros pelo atraso de fevereiro.</span>
+                </div>
+                <div class="hc-chips"><span>energia</span><span>vencimento 15/04</span><span>bandeira vermelha</span></div>
+            </figure>
+
+            <a class="scroll-cue" href="#dor" aria-label="Rolar para a próxima seção"><span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span></a>
+        </section>
+
+        <!-- ============ A DOR ============ -->
+        <section class="pain" id="dor" aria-labelledby="painTitle">
+            <div class="pile" aria-hidden="true">
+                <div class="sheet s1"><span class="material-symbols-outlined">description</span><b>Contrato de prestação de serviços</b><small>28 páginas</small><i></i><i></i><i></i></div>
+                <div class="sheet s2"><span class="material-symbols-outlined">receipt_long</span><b>Fatura de energia · março</b><small>2 páginas</small><i></i><i></i></div>
+                <div class="sheet s3"><span class="material-symbols-outlined">table_chart</span><b>Custos operacionais Q1.xlsx</b><small>4 abas</small><i></i><i></i><i></i></div>
+                <div class="sheet s4"><span class="material-symbols-outlined">photo_camera</span><b>Nota fiscal (foto do celular)</b><small>imagem</small><i></i></div>
+                <div class="sheet s5"><span class="material-symbols-outlined">article</span><b>Relatório anual 2025</b><small>64 páginas</small><i></i><i></i><i></i></div>
+            </div>
+            <div class="pain-copy">
+                <h2 id="painTitle">Um contrato de 28 páginas, três faturas e a foto de uma nota fiscal. <span class="muted">O cliente quer saber hoje o que tem de importante ali.</span></h2>
+                <p>Ler tudo, anotar, montar o resumo e formatar para o cliente leva horas. O DocFlow faz a primeira leitura por você e deixa o seu tempo para o que exige a sua experiência: a conversa com o cliente.</p>
+            </div>
+        </section>
+
+        <!-- ============ COMO FUNCIONA (palco fixo) ============ -->
+        <section class="story" id="como-funciona" aria-labelledby="storyTitle">
+            <h2 class="section-title" id="storyTitle">Veja uma análise acontecer</h2>
+
+            <div class="story-grid">
+                <div class="stage-wrap">
+                    <div class="stage" id="stage" data-step="0" aria-hidden="true">
+                        <span class="sample-tag">Exemplo fictício</span>
+
+                        <div class="st-upload">
+                            <div class="st-file">
+                                <span class="hc-file-icon"><span class="material-symbols-outlined">picture_as_pdf</span></span>
+                                <span><b>contrato_consultoria_alfa.pdf</b><small>28 páginas · 3,1 MB</small></span>
+                            </div>
+                            <div class="st-instruction">
+                                <span class="material-symbols-outlined">tune</span>
+                                <span class="st-typed" id="stInstruction" data-text="Aponte as cláusulas de risco para o contratante"></span><span class="caret"></span>
+                            </div>
+                        </div>
+
+                        <div class="st-drop">
+                            <div class="st-drop-files"><span><span class="material-symbols-outlined">picture_as_pdf</span></span><span><span class="material-symbols-outlined">table_chart</span></span><span><span class="material-symbols-outlined">photo_camera</span></span></div>
+                            <b>Arraste os arquivos ou escolha no computador</b>
+                            <span>PDF, imagem, planilha ou texto · até 10 MB</span>
+                        </div>
+
+                        <div class="st-reading">
+                            <div class="st-page"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="scan"></span></div>
+                            <ul class="st-steps">
+                                <li class="done"><span class="material-symbols-outlined">check_circle</span>Arquivo recebido</li>
+                                <li class="live"><span class="material-symbols-outlined">progress_activity</span>Lendo as 28 páginas</li>
+                                <li><span class="material-symbols-outlined">radio_button_unchecked</span>Montando a análise</li>
+                            </ul>
+                        </div>
+
+                        <div class="st-result">
+                            <div class="st-head">
+                                <div>
+                                    <strong>Contrato de prestação de serviços</strong>
+                                    <span class="chip-cat">Jurídico · Tributário</span>
+                                </div>
+                                <span class="conf high"><b class="tabular" id="stConf">0%</b><small>confiança</small></span>
+                            </div>
+                            <div class="meter"><i id="stMeter"></i></div>
+                            <p class="st-summary"><span id="stSummary" data-text="Contrato de 24 meses entre a Alfa Ltda. e a Beta Consultoria para revisão fiscal, com honorários de R$ 18.500,00 por mês e êxito de 12% sobre créditos recuperados."></span><span class="caret"></span></p>
+                            <div class="st-alert">
+                                <span class="material-symbols-outlined">warning</span>
+                                <div>
+                                    <b>Pontos de atenção</b>
+                                    <ul>
+                                        <li>Multa rescisória de 40% do saldo, acima do usual.</li>
+                                        <li>Exclusividade sem prazo definido.</li>
+                                        <li>Reajuste anual sem teto.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="st-chips"><span>multa rescisória</span><span>exclusividade</span><span>honorários</span><span>êxito</span><span>IGP-M</span></div>
+                            <div class="st-sections">
+                                <span><span class="material-symbols-outlined">info</span>Informações principais</span>
+                                <span><span class="material-symbols-outlined">lightbulb</span>Insights</span>
+                                <span><span class="material-symbols-outlined">task_alt</span>Recomendações</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <ol class="steps">
+                    <li class="step" data-step="0">
+                        <h3>Envie o arquivo do jeito que ele chegou.</h3>
+                        <p>PDF, foto, planilha ou texto. Se quiser, diga o que procurar: <q>aponte as cláusulas de risco</q>, <q>compare com o mês anterior</q>.</p>
+                    </li>
+                    <li class="step" data-step="1">
+                        <h3>A IA lê o documento inteiro.</h3>
+                        <p>Inclusive páginas escaneadas e tabelas. Documentos simples recebem uma leitura rápida; os longos e complexos, uma leitura mais profunda.</p>
+                    </li>
+                    <li class="step" data-step="2">
+                        <h3>O resumo vem primeiro.</h3>
+                        <p>Em duas ou três frases: o que é o documento e o que importa nele. O tipo e a categoria aparecem logo acima.</p>
+                    </li>
+                    <li class="step" data-step="3">
+                        <h3>O que pede atenção fica em destaque.</h3>
+                        <p>Multas, prazos e valores fora do padrão aparecem num bloco próprio, antes do resto. É a primeira coisa que você lê.</p>
+                    </li>
+                    <li class="step" data-step="4">
+                        <h3>E a IA diz o quanto confia.</h3>
+                        <p>Toda análise mostra a confiança da leitura. Quando ela é baixa, você sabe que vale conferir o original. Informações principais, insights e recomendações ficam logo abaixo.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- ============ RELATÓRIO ============ -->
+        <section class="report" id="relatorio" aria-labelledby="reportTitle">
+            <div class="report-copy">
+                <h2 id="reportTitle">Do documento ao cliente, sem copiar e colar.</h2>
+                <p>Um clique em <b>Baixar PDF</b> e a análise vira um relatório pronto para anexar ao e-mail: resumo, pontos de atenção, recomendações e palavras-chave, com o seu nome como responsável.</p>
+                <ul class="ticks">
+                    <li><span class="material-symbols-outlined" aria-hidden="true">check</span>Texto de verdade, que o cliente pode selecionar e copiar</li>
+                    <li><span class="material-symbols-outlined" aria-hidden="true">check</span>Quebra de página e numeração automáticas</li>
+                    <li><span class="material-symbols-outlined" aria-hidden="true">check</span>Aviso de que a análise foi feita por IA, no rodapé</li>
+                </ul>
+            </div>
+
+            <div class="report-visual" id="reportVisual">
+                <div class="paper" aria-label="Exemplo de relatório em PDF">
+                    <span class="sample-tag">Exemplo</span>
+                    <div class="pp-top">
+                        <span class="pp-brand"><span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">analytics</span></span>DocFlow <em>AI</em></span>
+                        <span class="pp-kind">RELATÓRIO DE ANÁLISE<small>13 de dezembro de 2026</small></span>
+                    </div>
+                    <h3 class="pp-title">Contrato de prestação de serviços</h3>
+                    <p class="pp-file">Arquivo: contrato_consultoria_alfa.pdf</p>
+                    <div class="pp-facts">
+                        <span><small>CATEGORIA</small>Jurídico · Tributário</span>
+                        <span class="pp-author"><small>PREPARADO POR</small>Marina Costa</span>
+                        <span><small>CONFIANÇA DA IA</small><em>81% (alta)</em></span>
+                    </div>
+                    <div class="pp-sec"><b>Resumo</b><p>Contrato de 24 meses entre a Alfa Ltda. e a Beta Consultoria para revisão fiscal, com honorários de R$ 18.500,00 por mês e êxito de 12% sobre créditos recuperados.</p></div>
+                    <div class="pp-warn"><b>Pontos de atenção</b><p>Multa rescisória de 40% do saldo, acima do usual. Exclusividade sem prazo definido. Reajuste anual sem teto.</p></div>
+                    <div class="pp-sec"><b>Recomendações</b><p>Negociar a multa para até 20% do saldo e definir prazo para a exclusividade antes da assinatura.</p></div>
+                    <div class="pp-foot"><span>Análise feita por inteligência artificial.</span><span>Página 1 de 2</span></div>
+                </div>
+                <div class="download-chip">
+                    <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+                    <span>relatorio-contrato_consultoria_alfa.pdf</span>
+                    <span class="material-symbols-outlined dl" aria-hidden="true">download_done</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ DIA A DIA ============ -->
+        <section class="daily" aria-labelledby="dailyTitle">
+            <h2 class="section-title" id="dailyTitle">Feito para a rotina de quem atende vários clientes</h2>
+
+            <div class="row row-formats">
+                <div class="row-copy">
+                    <h3>Qualquer formato que o cliente mandar.</h3>
+                    <p>PDFs com texto ou escaneados, fotos, planilhas com várias abas e arquivos de texto. Até 10 MB por arquivo, vários de uma vez.</p>
+                </div>
+                <div class="formats" aria-label="Formatos aceitos: PDF, PNG, JPG, WEBP, BMP, GIF, TIFF, XLSX, XLS, XLSM, CSV, TXT e YAML">
+                    <div class="lane" aria-hidden="true"><span>PDF</span><span>XLSX</span><span>PNG</span><span>CSV</span><span>JPG</span><span>TXT</span><span>TIFF</span><span>PDF</span><span>XLSX</span><span>PNG</span><span>CSV</span><span>JPG</span><span>TXT</span><span>TIFF</span></div>
+                    <div class="lane rev" aria-hidden="true"><span>WEBP</span><span>XLS</span><span>YAML</span><span>BMP</span><span>XLSM</span><span>GIF</span><span>PDF</span><span>WEBP</span><span>XLS</span><span>YAML</span><span>BMP</span><span>XLSM</span><span>GIF</span><span>PDF</span></div>
+                    <div class="lane slow" aria-hidden="true"><span>JPG</span><span>PDF</span><span>CSV</span><span>PNG</span><span>XLSX</span><span>TXT</span><span>JPG</span><span>PDF</span><span>CSV</span><span>PNG</span><span>XLSX</span><span>TXT</span></div>
+                </div>
+            </div>
+
+            <div class="row row-ask">
+                <div class="row-copy">
+                    <h3>Peça do seu jeito.</h3>
+                    <p>Uma instrução curta muda o foco da análise. A IA continua presa ao que está no documento: não inventa números, nomes ou datas.</p>
+                </div>
+                <div class="ask-demo" aria-hidden="true">
+                    <div class="ask-input">
+                        <span class="material-symbols-outlined">tune</span>
+                        <span class="ask-typed" id="askTyped"></span><span class="caret"></span>
+                    </div>
+                    <div class="ask-list" id="askList">
+                        <span>Compare os valores com o mês anterior</span>
+                        <span>Liste todos os prazos e multas</span>
+                        <span>Resuma em linguagem simples para o cliente</span>
+                        <span>Verifique se os totais da planilha batem</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row row-history">
+                <div class="row-copy">
+                    <h3>Nada se perde.</h3>
+                    <p>Cada análise fica no seu histórico. A busca procura no nome do arquivo, no resumo, nas palavras-chave e nos insights, e encontra aquele contrato de meses atrás em segundos.</p>
+                </div>
+                <div class="search-demo" aria-hidden="true">
+                    <div class="search-box"><span class="material-symbols-outlined">search</span><span id="searchTyped"></span><span class="caret"></span></div>
+                    <ul class="results" id="searchResults">
+                        <li><span class="material-symbols-outlined">description</span><span><b>Contrato de prestação de serviços</b><small>…<mark>multa</mark> rescisória de 40% do saldo…</small></span><em>hoje</em></li>
+                        <li><span class="material-symbols-outlined">description</span><span><b>Contrato de locação comercial</b><small>…<mark>multa</mark> proporcional ao tempo restante…</small></span><em>3 out</em></li>
+                        <li><span class="material-symbols-outlined">receipt_long</span><span><b>Fatura de energia · fevereiro</b><small>…juros e <mark>multa</mark> pelo atraso…</small></span><em>12 mar</em></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ GESTOR ============ -->
+        <section class="manager" id="gestor" aria-labelledby="managerTitle">
+            <div class="manager-copy">
+                <h2 id="managerTitle">Para quem acompanha a equipe.</h2>
+                <p>O gestor tem um painel próprio: quantas análises a equipe fez na semana, onde estão os erros, quem está usando e quanto a IA está trabalhando. Cria e remove acessos sem depender de ninguém.</p>
+                <p>E quando a pergunta não cabe num gráfico, é só perguntar em português.</p>
+            </div>
+
+            <div class="panel-demo" id="panelDemo" aria-label="Exemplo do painel do gestor">
+                <span class="sample-tag">Exemplo</span>
+                <div class="pd-chart">
+                    <div class="pd-head"><b>Análises nos últimos 7 dias</b><span class="tabular">38 na semana</span></div>
+                    <div class="bars" aria-hidden="true">
+                        <span style="--h:.35"><i>seg</i></span><span style="--h:.6"><i>ter</i></span><span style="--h:.45"><i>qua</i></span><span style="--h:.8"><i>qui</i></span><span style="--h:.55"><i>sex</i></span><span style="--h:.15"><i>sáb</i></span><span class="today" style="--h:.95"><i>hoje</i></span>
+                    </div>
+                </div>
+                <div class="pd-chat">
+                    <div class="pd-chat-head"><span class="as-mark"><span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span></span><b>Pergunte à IA</b></div>
+                    <p class="bubble q">Quem mais usou o DocFlow esta semana?</p>
+                    <div class="bubble a">
+                        <p><b>Marina Costa</b>, com <b>14</b> documentos, seguida de Rafael Lima (9) e Júlia Prado (6).</p>
+                        <span class="src"><span class="material-symbols-outlined" aria-hidden="true">database</span>Por usuário · 07/12 a 13/12</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ FECHAMENTO ============ -->
+        <section class="close" id="entrar" aria-labelledby="closeTitle">
+            <div class="close-flow" aria-hidden="true">
+                <canvas id="closeCanvas"></canvas>
+            </div>
+            <div class="close-card" id="closeCard">
+                <span class="brand-mark big" aria-hidden="true"><span class="material-symbols-outlined">analytics</span></span>
+                <h2 id="closeTitle">Seus documentos estão esperando.</h2>
+                <p>Entre com o e-mail e a senha que o administrador criou para você.</p>
+                <a class="btn-enter" href="/entrar">Entrar no DocFlow<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+                <small>Ainda não tem acesso? Peça uma conta ao administrador.</small>
+            </div>
+        </section>
+    </main>
+
+    <footer class="foot">
+        <span class="brand-name">DocFlow <em>AI</em></span>
+        <p>As análises são feitas por inteligência artificial: confira as informações importantes no documento original. Os exemplos desta página são fictícios.</p>
+    </footer>
+
+    <script src="js/flow.js?v=20261213e"></script>
+    <script src="js/landing.js?v=20261213e"></script>
+</body>
+</html>

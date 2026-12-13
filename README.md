@@ -33,7 +33,8 @@ Atualmente, o sistema possui:
 - Consulta dos resultados das análises;
 - Registro de logs das operações;
 - Área administrativa;
-- Dashboard para acompanhamento dos documentos e resultados.
+- Dashboard para acompanhamento dos documentos e resultados;
+- Página de apresentação em `/` para os consultores, com o login em `/entrar`. Quem já está logado vai direto para o seu painel.
 
 ---
 
